@@ -23,7 +23,7 @@
   .card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(16,24,40,.08);margin-bottom:12px;}
   .topbar{display:grid;gap:12px}
   .lbl{font-size:12.5px;font-weight:700;color:#5b6577;margin-bottom:6px;user-select:none}
-  input[type=text],input[type=date],textarea,select{width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:#1a202c;transition:border-color .12s, box-shadow .12s;}
+  input[type=text],input[type=number],input[type=date],textarea,select{width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:#1a202c;transition:border-color .12s, box-shadow .12s;}
   input:focus,textarea:focus,select:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14);}
   textarea{resize:vertical;min-height:56px;line-height:1.35}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -75,6 +75,7 @@
   .expert-badge button{background:none;border:none;color:#dc2626;font-weight:900;cursor:pointer;padding:0;font-size:14px}
   .history-item{background:#fff;padding:14px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);display:flex;justify-content:space-between;align-items:center;}
   .history-item:active{background:#f8fafc}
+  .manage-panel { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 12px; margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -104,16 +105,14 @@
           </div>
         </div>
 
-        <div><div class="lbl">План уникальных клиентов</div><input type="text" id="shiftPlan" placeholder="0" inputmode="numeric"></div>
+        <div><div class="lbl">План уникальных клиентов</div><input type="number" id="shiftPlan" placeholder="0"></div>
       </div>
       
       <div class="lbl">Выбранные эксперты</div>
       <div class="expert-list" id="expertList"></div>
       
       <div class="lbl" style="margin-top:10px">Нажмите, чтобы добавить эксперта:</div>
-      <div class="opts cols-auto" id="allExpertsSelector" style="margin-bottom:12px">
-         <!-- Сюда рендерятся кнопки всех экспертов -->
-      </div>
+      <div class="opts cols-auto" id="allExpertsSelector" style="margin-bottom:12px"></div>
 
       <button class="main-btn" id="btnStartShift" onclick="startShift()">Начать смену</button>
     </div>
@@ -122,6 +121,16 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div class="sync-status sync-ok" id="syncStatus">Синхронизировано</div>
         <button class="main-btn ghost" style="width:auto;padding:8px 12px;font-size:13px;margin:0" onclick="finishShift()">Завершить смену</button>
+      </div>
+
+      <div class="manage-panel">
+        <div class="field" style="margin-bottom:10px">
+          <div class="lbl">План уникальных клиентов (можно менять на ходу)</div>
+          <input type="number" id="activeShiftPlan" onchange="updateActivePlan(this.value)" style="max-width:150px">
+        </div>
+        <div class="lbl">Эксперты на смене:</div>
+        <div class="expert-list" id="activeExpertList" style="margin-bottom:6px"></div>
+        <div class="opts cols-auto" id="activeAddExperts"></div>
       </div>
 
       <section class="card">
@@ -189,7 +198,6 @@ const SUPABASE_URL = 'https://befjlfuarzredwgurgfc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_RBeSWDsRYIVUxAcxNdYHzA_N5_RQnxY';
 /* ============================================= */
 
-// Фиксированный список экспертов
 const FIXED_EXPERTS = [
   'Маргарита', 'Диана', 'Анастасия З', 'Мария', 'Елизавета', 
   'Екатерина З', 'Филипп', 'Данил', 'Юлия', 'Вадим', 
@@ -327,6 +335,7 @@ async function startShift() {
     await loadCards();
     setupRealtime();
     renderAll();
+    updateManagePanel();
   } catch (e) {
     alert('КРИТИЧЕСКАЯ ОШИБКА (catch):\n' + e.message);
   }
@@ -354,6 +363,7 @@ async function loadShift(shiftId) {
   await loadCards();
   setupRealtime();
   renderAll();
+  updateManagePanel();
 }
 
 async function loadCards() {
@@ -364,7 +374,8 @@ async function loadCards() {
 
 function setupRealtime() {
   if (!sb) return;
-  sb.channel('custom-all-channel')
+  
+  sb.channel('cards-channel')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: `shift_id=eq.${currentShift.id}` }, payload => {
       if (payload.eventType === 'INSERT') {
         if (!cards.find(c => c.id === payload.new.id)) cards.push(payload.new);
@@ -377,6 +388,67 @@ function setupRealtime() {
       renderAll();
     })
     .subscribe();
+
+  sb.channel('shift-channel')
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'shifts', filter: `id=eq.${currentShift.id}` }, payload => {
+      currentShift.unique_plan = payload.new.unique_plan;
+      document.getElementById('activeShiftPlan').value = currentShift.unique_plan;
+      renderReport();
+    })
+    .subscribe();
+
+  sb.channel('experts-channel')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_experts', filter: `shift_id=eq.${currentShift.id}` }, async () => {
+      const { data: expData } = await sb.from('shift_experts').select('expert_name').eq('shift_id', currentShift.id);
+      currentExperts = expData.map(e => e.expert_name);
+      updateManagePanel();
+      renderCards();
+      renderReport();
+    })
+    .subscribe();
+}
+
+// ================= УПРАВЛЕНИЕ АКТИВНОЙ СМЕНОЙ =================
+function updateManagePanel() {
+  document.getElementById('activeShiftPlan').value = currentShift.unique_plan || 0;
+  
+  const list = document.getElementById('activeExpertList');
+  list.innerHTML = currentExperts.map(name => `
+    <div class="expert-badge">${name} <button onclick="removeActiveExpert('${name}')">✕</button></div>
+  `).join('');
+  
+  const addCont = document.getElementById('activeAddExperts');
+  const available = FIXED_EXPERTS.filter(e => !currentExperts.includes(e));
+  addCont.innerHTML = available.map(name => `<button class="opt" onclick="addActiveExpert('${name}')">+ ${name}</button>`).join('');
+}
+
+async function updateActivePlan(val) {
+  const plan = parseInt(val) || 0;
+  setSyncStatus('Синхронизация...', 'loading');
+  const { error } = await sb.from('shifts').update({ unique_plan: plan }).eq('id', currentShift.id);
+  if (error) {
+    alert('Ошибка обновления плана: ' + error.message);
+    setSyncStatus('Ошибка сохранения', 'err');
+  } else {
+    currentShift.unique_plan = plan;
+    setSyncStatus('Синхронизировано', 'ok');
+    renderReport();
+  }
+}
+
+async function addActiveExpert(name) {
+  setSyncStatus('Синхронизация...', 'loading');
+  const { error } = await sb.from('shift_experts').insert([{ shift_id: currentShift.id, expert_name: name }]);
+  if (error) { alert('Ошибка добавления: ' + error.message); setSyncStatus('Ошибка', 'err'); }
+  else { setSyncStatus('Синхронизировано', 'ok'); }
+}
+
+async function removeActiveExpert(name) {
+  if (!confirm(`Удалить ${name} из смены? \nЕго старые карточки останутся в отчете, но он пропадет из списка для новых клиентов.`)) return;
+  setSyncStatus('Синхронизация...', 'loading');
+  const { error } = await sb.from('shift_experts').delete().eq('shift_id', currentShift.id).eq('expert_name', name);
+  if (error) { alert('Ошибка удаления: ' + error.message); setSyncStatus('Ошибка', 'err'); }
+  else { setSyncStatus('Синхронизировано', 'ok'); }
 }
 
 // ================= РАБОТА С КАРТОЧКАМИ =================
@@ -401,9 +473,22 @@ async function addCard() {
     comment: ''
   };
   
+  setSyncStatus('Синхронизация...', 'loading');
   const { data, error } = await sb.from('cards').insert([newCard]).select().single();
-  if (error) { alert('Ошибка при добавлении карточки: ' + error.message); return; }
+  if (error) { 
+    alert('Ошибка при добавлении карточки: ' + error.message); 
+    setSyncStatus('Ошибка', 'err');
+    return; 
+  }
   
+  setSyncStatus('Синхронизировано', 'ok');
+  
+  // Мгновенное добавление в интерфейс
+  if (!cards.find(c => c.id === data.id)) {
+    cards.push(data);
+    renderAll();
+  }
+
   setTimeout(() => {
     const el = document.querySelector(`.client-card[data-id="${data.id}"]`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -461,7 +546,19 @@ async function updateCard(id, field, val) {
 async function deleteCard(id) {
   if (!sb) return;
   if (!confirm('Удалить карточку?')) return;
-  await sb.from('cards').delete().eq('id', id);
+  
+  setSyncStatus('Синхронизация...', 'loading');
+  const { error } = await sb.from('cards').delete().eq('id', id);
+  
+  if (error) {
+    alert('Ошибка удаления: ' + error.message);
+    setSyncStatus('Ошибка удаления', 'err');
+  } else {
+    setSyncStatus('Синхронизировано', 'ok');
+    // Мгновенно удаляем из локального массива и обновляем экран
+    cards = cards.filter(c => c.id !== id);
+    renderAll();
+  }
 }
 
 function renderAll() {
@@ -481,6 +578,11 @@ function renderCards() {
     const max = MAX_HINTS[c.type] || 0;
     const hasType = !!MAX_HINTS[c.type];
     
+    let availableExperts = [...currentExperts];
+    if (c.expert_name && !availableExperts.includes(c.expert_name)) {
+      availableExperts.push(c.expert_name);
+    }
+
     let h = `<div class="card client-card" data-id="${c.id}">
       <div class="card-head">
         <span class="card-title">Клиент ${i + 1}</span>
@@ -490,7 +592,7 @@ function renderCards() {
       <div class="field">
         <div class="lbl">Эксперт</div>
         <div class="opts cols-auto">
-          ${currentExperts.map(exp => `
+          ${availableExperts.map(exp => `
             <button class="opt ${c.expert_name === exp ? 'sel' : ''}" onclick="updateCard('${c.id}', 'expert_name', '${exp}')">${exp}</button>
           `).join('')}
         </div>
@@ -641,9 +743,15 @@ function buildReportText(shift, cardsArray, expertsArray) {
   return lines.join('\n');
 }
 
+function getReportExperts() {
+  const cardExperts = cards.map(c => c.expert_name);
+  return [...new Set([...currentExperts, ...cardExperts])].filter(Boolean).sort();
+}
+
 function renderReport() {
   if (!currentShift) return;
-  document.getElementById('report').textContent = buildReportText(currentShift, cards, currentExperts);
+  const reportExperts = getReportExperts();
+  document.getElementById('report').textContent = buildReportText(currentShift, cards, reportExperts);
 }
 
 async function finishShift() {
@@ -744,21 +852,18 @@ async function loadAnalytics() {
     }
 
     const shiftIds = shiftsData.map(s => s.id);
-    
-    // Суммируем план по уникальным клиентам за все смены периода
     const totalPlan = shiftsData.reduce((acc, shift) => acc + (shift.unique_plan || 0), 0);
 
-    // Получаем карточки
     const { data: cardsData, error: cardsErr } = await sb.from('cards').select('*').in('shift_id', shiftIds);
     if (cardsErr) throw cardsErr;
     
-    // Получаем экспертов из этих смен
     const { data: expertsData, error: expErr } = await sb.from('shift_experts').select('expert_name').in('shift_id', shiftIds);
     if (expErr) throw expErr;
     
-    const allExperts = [...new Set(expertsData.map(e => e.expert_name))];
+    const shiftExperts = expertsData.map(e => e.expert_name);
+    const cardExperts = cardsData.map(c => c.expert_name);
+    const allExperts = [...new Set([...shiftExperts, ...cardExperts])].filter(Boolean).sort();
     
-    // Собираем общий виртуальный отчет
     const dummyShift = { date: `${from} - ${to}`, point_name: point, unique_plan: totalPlan };
     const reportText = buildReportText(dummyShift, cardsData, allExperts);
     
