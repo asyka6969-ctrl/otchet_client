@@ -54,6 +54,7 @@
   .add-btn:active{background:#eef0ff;border-color:#4f46e5}
   .empty{text-align:center;color:#94a3b8;font-size:14px;padding:18px 10px;background:#fff;border-radius:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(16,24,40,.08);}
   pre#report{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;color:#1f2937;white-space:pre-wrap;word-break:break-word;overflow-x:auto;margin:0 0 12px;user-select:text;}
+  pre#analyticsReport{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;color:#1f2937;white-space:pre-wrap;word-break:break-word;overflow-x:auto;margin:0 0 12px;user-select:text;}
   .main-btn{width:100%;padding:15px;border-radius:12px;border:none;background:#4f46e5;color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px;transition:background .12s;touch-action:manipulation;user-select:none;}
   .main-btn:active{background:#4338ca}
   .main-btn.ghost{background:#fff;color:#4f46e5;border:1.5px solid #dde2ea;margin-bottom:0}
@@ -62,8 +63,8 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
   @media (min-width:640px){ body{padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(60px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));} h1{font-size:26px} .opt{font-size:15px} .num{height:52px;font-size:19px} }
   
-  .tabs{display:flex;gap:10px;margin-bottom:14px}
-  .tab{flex:1;padding:12px;text-align:center;background:#fff;border-radius:12px;font-weight:700;color:#64748b;cursor:pointer;border:1.5px solid transparent;box-shadow:0 1px 3px rgba(16,24,40,.08);}
+  .tabs{display:flex;gap:10px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
+  .tab{flex:1;padding:12px;text-align:center;background:#fff;border-radius:12px;font-weight:700;color:#64748b;cursor:pointer;border:1.5px solid transparent;box-shadow:0 1px 3px rgba(16,24,40,.08);white-space:nowrap;min-width:110px}
   .tab.active{background:#4f46e5;color:#fff;border-color:#4f46e5}
   .sync-status{font-size:12px;padding:6px 10px;border-radius:8px;display:inline-block;margin-bottom:10px;font-weight:700;}
   .sync-ok{background:#dcfce7;color:#166534}
@@ -73,8 +74,9 @@
   .expert-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
   .expert-badge{background:#e0e7ff;color:#3730a3;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
   .expert-badge button{background:none;border:none;color:#dc2626;font-weight:900;cursor:pointer;padding:0;font-size:14px}
-  .history-item{background:#fff;padding:14px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  .history-item{background:#fff;padding:14px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);display:flex;justify-content:space-between;align-items:center;}
   .history-item:active{background:#f8fafc}
+  .saved-expert-btn{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;margin-right:6px;margin-bottom:6px;}
 </style>
 </head>
 <body>
@@ -82,7 +84,8 @@
   
   <div class="tabs">
     <div class="tab active" id="tab-shift" onclick="switchTab('shift')">Текущая смена</div>
-    <div class="tab" id="tab-history" onclick="switchTab('history')">История смен</div>
+    <div class="tab" id="tab-history" onclick="switchTab('history')">История</div>
+    <div class="tab" id="tab-analytics" onclick="switchTab('analytics')">Аналитика</div>
   </div>
 
   <!-- ЭКРАН ТЕКУЩЕЙ СМЕНЫ -->
@@ -92,7 +95,6 @@
       <div class="topbar" style="margin-bottom:12px">
         <div><div class="lbl">Дата</div><input type="date" id="shiftDate"></div>
         
-        <!-- Выбор торговой точки -->
         <div>
           <div class="lbl">Торговая точка</div>
           <div class="opts cols-auto" id="pointSelector">
@@ -108,6 +110,10 @@
       </div>
       <div class="lbl">Эксперты на смене</div>
       <div class="expert-list" id="expertList"></div>
+      
+      <!-- Кнопки быстрого выбора экспертов -->
+      <div id="savedExpertsList" style="margin-bottom:10px;"></div>
+
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <input type="text" id="newExpertName" placeholder="Имя эксперта" style="flex:1">
         <button class="main-btn" style="width:auto;margin:0;padding:0 16px" onclick="addExpert()">+</button>
@@ -147,6 +153,34 @@
     </div>
   </div>
 
+  <!-- ЭКРАН АНАЛИТИКИ -->
+  <div id="view-analytics" class="hidden">
+    <div class="card">
+      <h2>Статистика за период</h2>
+      <div class="topbar" style="margin-bottom:12px">
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1"><div class="lbl">С даты</div><input type="date" id="analyticsFrom"></div>
+          <div style="flex:1"><div class="lbl">По дату</div><input type="date" id="analyticsTo"></div>
+        </div>
+        <div>
+          <div class="lbl">Торговая точка</div>
+          <select id="analyticsPoint" style="width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;">
+            <option value="Все">Все точки</option>
+            <option value="Мега">Мега</option>
+            <option value="Триумф">Триумф</option>
+            <option value="Лента">Лента</option>
+            <option value="Фестиваль">Фестиваль</option>
+            <option value="Квадро">Квадро</option>
+          </select>
+        </div>
+        <button class="main-btn" onclick="loadAnalytics()">Показать</button>
+      </div>
+      <div id="analyticsResult">
+        <div class="empty">Выберите период и нажмите «Показать»</div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <div class="toast" id="toast"></div>
@@ -178,8 +212,12 @@ async function init() {
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('shiftDate').value = today;
   
+  const firstDay = today.substring(0, 8) + '01';
+  document.getElementById('analyticsFrom').value = firstDay;
+  document.getElementById('analyticsTo').value = today;
+
   if (!sb) {
-    toast('Внимание! Supabase не настроен. Данные не будут сохраняться в облако.');
+    alert('ВНИМАНИЕ! Ошибка: база данных Supabase не инициализирована.');
     return;
   }
   
@@ -195,7 +233,10 @@ async function loadSavedExperts() {
   if (!sb) return;
   try {
     const { data } = await sb.from('experts').select('name');
-    if (data) savedExperts = data.map(d => d.name);
+    if (data) {
+      savedExperts = data.map(d => d.name);
+      renderSavedExperts();
+    }
   } catch(e) {}
 }
 
@@ -209,42 +250,83 @@ function selectPoint(point) {
 }
 
 async function startShift() {
-  if (!sb) { toast('База данных не настроена'); return; }
+  if (!sb) { alert('ОШИБКА: нет подключения к базе'); return; }
   
   const date = document.getElementById('shiftDate').value;
   const plan = parseInt(document.getElementById('shiftPlan').value) || 0;
   
   if (!date || !selectedPoint || currentExperts.length === 0) {
-    toast('Заполните дату, выберите точку и добавьте экспертов');
+    alert('Заполните дату, выберите точку и добавьте экспертов');
     return;
   }
 
-  const { data, error } = await sb.from('shifts').insert([{
-    date, point_name: selectedPoint, unique_plan: plan
-  }]).select().single();
+  try {
+    // Ищем, есть ли уже активная смена на эту дату и точку
+    const { data: existingShifts, error: findError } = await sb.from('shifts')
+      .select('*')
+      .eq('date', date)
+      .eq('point_name', selectedPoint)
+      .eq('status', 'active');
 
-  if (error) { toast('Ошибка создания смены'); return; }
+    if (findError) { alert('Ошибка поиска смены: ' + findError.message); return; }
 
-  currentShift = data;
-  
-  const expertInserts = currentExperts.map(name => ({ shift_id: currentShift.id, expert_name: name }));
-  await sb.from('shift_experts').insert(expertInserts);
-  
-  const uniqueExperts = [...new Set(currentExperts)];
-  const expertUpserts = uniqueExperts.map(name => ({ name }));
-  await sb.from('experts').upsert(expertUpserts, { onConflict: 'name', ignoreDuplicates: true });
+    if (existingShifts && existingShifts.length > 0) {
+      // Смена уже создана коллегой — присоединяемся!
+      currentShift = existingShifts[0];
+      
+      // Загружаем уже добавленных экспертов
+      const { data: expData } = await sb.from('shift_experts').select('expert_name').eq('shift_id', currentShift.id);
+      const existingExperts = expData.map(e => e.expert_name);
+      
+      // Добавляем новых экспертов, которых еще нет в этой смене
+      const newExpertsToInsert = currentExperts
+        .filter(name => !existingExperts.includes(name))
+        .map(name => ({ shift_id: currentShift.id, expert_name: name }));
+      
+      if (newExpertsToInsert.length > 0) {
+        await sb.from('shift_experts').insert(newExpertsToInsert);
+      }
+      
+      currentExperts = [...new Set([...existingExperts, ...currentExperts])];
+      alert('Вы успешно присоединились к уже открытой смене коллег!');
+      
+    } else {
+      // Создаем новую смену
+      const { data, error } = await sb.from('shifts').insert([{
+        date, point_name: selectedPoint, unique_plan: plan
+      }]).select().single();
 
-  localStorage.setItem('active_shift_id', currentShift.id);
-  document.getElementById('shift-setup').classList.add('hidden');
-  document.getElementById('shift-active').classList.remove('hidden');
-  
-  setupRealtime();
+      if (error) { alert('ОШИБКА БАЗЫ ДАННЫХ ПРИ СОЗДАНИИ СМЕНЫ:\n' + error.message); return; }
+      currentShift = data;
+      
+      const expertInserts = currentExperts.map(name => ({ shift_id: currentShift.id, expert_name: name }));
+      await sb.from('shift_experts').insert(expertInserts);
+    }
+
+    // Сохраняем экспертов в глобальный справочник
+    const uniqueExperts = [...new Set(currentExperts)];
+    const expertUpserts = uniqueExperts.map(name => ({ name }));
+    await sb.from('experts').upsert(expertUpserts, { onConflict: 'name', ignoreDuplicates: true });
+
+    localStorage.setItem('active_shift_id', currentShift.id);
+    document.getElementById('shift-setup').classList.add('hidden');
+    document.getElementById('shift-active').classList.remove('hidden');
+    
+    await loadCards();
+    setupRealtime();
+    renderAll();
+  } catch (e) {
+    alert('КРИТИЧЕСКАЯ ОШИБКА (catch):\n' + e.message);
+  }
 }
 
 async function loadShift(shiftId) {
   if (!sb) return;
   const { data: shiftData } = await sb.from('shifts').select('*').eq('id', shiftId).single();
-  if (!shiftData) return;
+  if (!shiftData || shiftData.status === 'completed') {
+    localStorage.removeItem('active_shift_id');
+    return;
+  }
   
   currentShift = shiftData;
   const { data: expData } = await sb.from('shift_experts').select('expert_name').eq('shift_id', shiftId);
@@ -286,6 +368,23 @@ function setupRealtime() {
 }
 
 // ================= РАБОТА С ЭКСПЕРТАМИ =================
+function renderSavedExperts() {
+  const cont = document.getElementById('savedExpertsList');
+  const filtered = savedExperts.filter(e => !currentExperts.includes(e));
+  if (filtered.length === 0) { cont.innerHTML = ''; return; }
+  
+  cont.innerHTML = '<div class="lbl" style="font-size:11px;margin-bottom:4px">Ранее работали:</div>' + 
+    filtered.map(name => `<button class="saved-expert-btn" onclick="quickAddExpert('${name}')">+ ${name}</button>`).join('');
+}
+
+function quickAddExpert(name) {
+  if (!currentExperts.includes(name)) {
+    currentExperts.push(name);
+    renderExperts();
+    renderSavedExperts();
+  }
+}
+
 function addExpert() {
   const input = document.getElementById('newExpertName');
   const name = input.value.trim();
@@ -293,12 +392,14 @@ function addExpert() {
     currentExperts.push(name);
     input.value = '';
     renderExperts();
+    renderSavedExperts();
   }
 }
 
 function removeExpert(name) {
   currentExperts = currentExperts.filter(n => n !== name);
   renderExperts();
+  renderSavedExperts();
 }
 
 function renderExperts() {
@@ -310,7 +411,7 @@ function renderExperts() {
 
 // ================= РАБОТА С КАРТОЧКАМИ =================
 async function addCard() {
-  if (!sb) { toast('База данных не настроена'); return; }
+  if (!sb) { alert('Нет подключения к базе данных'); return; }
   if (!currentShift) return;
   
   const newCard = {
@@ -331,7 +432,7 @@ async function addCard() {
   };
   
   const { data, error } = await sb.from('cards').insert([newCard]).select().single();
-  if (error) { toast('Ошибка сохранения'); return; }
+  if (error) { alert('Ошибка при добавлении карточки: ' + error.message); return; }
   
   setTimeout(() => {
     const el = document.querySelector(`.client-card[data-id="${data.id}"]`);
@@ -381,7 +482,7 @@ async function updateCard(id, field, val) {
   const { error } = await sb.from('cards').update(updates).eq('id', id);
   if (error) {
     setSyncStatus('Ошибка сохранения', 'err');
-    toast('Не удалось сохранить');
+    alert('Ошибка сохранения карточки: ' + error.message);
   } else {
     setSyncStatus('Синхронизировано', 'ok');
   }
@@ -393,7 +494,6 @@ async function deleteCard(id) {
   await sb.from('cards').delete().eq('id', id);
 }
 
-// ================= РЕНДЕРИНГ =================
 function renderAll() {
   renderCards();
   renderStats();
@@ -462,10 +562,10 @@ function renderCards() {
   }).join('');
 }
 
-function calculateStats() {
-  const stats = { global: { visits: cards.length, wY:0, wN:0 }, experts: {} };
+function calculateStats(cardsArray, expertsArray) {
+  const stats = { global: { visits: cardsArray.length, wY:0, wN:0 }, experts: {} };
   
-  currentExperts.forEach(name => {
+  expertsArray.forEach(name => {
     stats.experts[name] = {
       visits: 0, uY:0, uN:0, rY:0, rN:0, cY:0, cN:0,
       iY:0, iN:0, iOut:0, lasH:0, lasC:0, lauH:0, lauC:0,
@@ -473,9 +573,11 @@ function calculateStats() {
     };
   });
 
-  cards.forEach(c => {
+  cardsArray.forEach(c => {
     const exp = c.expert_name;
-    if (!stats.experts[exp]) return;
+    if (!stats.experts[exp]) {
+      stats.experts[exp] = { visits: 0, uY:0, uN:0, rY:0, rN:0, cY:0, cN:0, iY:0, iN:0, iOut:0, lasH:0, lasC:0, lauH:0, lauC:0, dY:0, dN:0, rYr:0, rNr:0, rent:0 };
+    }
     const s = stats.experts[exp];
     s.visits++;
 
@@ -512,89 +614,95 @@ function calculateStats() {
 function pct(part, total) { return total === 0 ? '0%' : Math.round(part / total * 100) + '%'; }
 
 function renderStats() {
-  const s = calculateStats().global;
+  const s = calculateStats(cards, currentExperts).global;
   document.getElementById('globalStats').innerHTML = `
     <div class="stat"><div class="stat-k">Визиты</div><div class="stat-v">${s.visits}</div></div>
     <div class="stat"><div class="stat-k">Wallet</div><div class="stat-v">${s.wY}/${s.wY+s.wN} <span class="stat-p">(${pct(s.wY, s.wY+s.wN)})</span></div></div>
   `;
 }
 
-function renderReport() {
-  const stats = calculateStats();
+function buildReportText(shift, cardsArray, expertsArray) {
+  const stats = calculateStats(cardsArray, expertsArray);
   const lines = [];
   
-  if (!currentShift) return;
-  
-  lines.push(currentShift.date);
-  lines.push(currentShift.point_name);
+  lines.push(shift.date);
+  lines.push(shift.point_name);
   lines.push('');
-  lines.push(`Уник. клиенты план: ${currentShift.unique_plan}`);
+  lines.push(`Уник. клиенты план: ${shift.unique_plan || 0}`);
   lines.push(`Визиты: ${stats.global.visits}`);
   lines.push(`Wallet: ${stats.global.wY} / ${stats.global.wY + stats.global.wN} (${pct(stats.global.wY, stats.global.wY + stats.global.wN)})`);
   lines.push('');
   
   lines.push('Релевантное предложение:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})`); });
   lines.push('');
   
   lines.push('Переход в личный кабинет:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})`); });
   lines.push('');
   
   lines.push('IQOS->LIL:');
   lines.push('Закрытых подсказок:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})`); });
   lines.push('уход из потенциала:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iOut}`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iOut}`); });
   lines.push('');
 
   lines.push('RESTART:');
   lines.push('Закрытых подсказок:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rYr} / ${s.rYr+s.rNr} (${pct(s.rYr, s.rYr+s.rNr)})`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rYr} / ${s.rYr+s.rNr} (${pct(s.rYr, s.rYr+s.rNr)})`); });
   lines.push('');
   
   lines.push('Выдано аренд (уход из потенциала):');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rent} шт`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rent} шт`); });
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAS');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`); });
   lines.push('');
   
   lines.push('LAS, с дег сетом:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})`); });
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAU');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`); });
+  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`); });
   
-  document.getElementById('report').textContent = lines.join('\n');
+  return lines.join('\n');
 }
 
-// ================= ЗАВЕРШЕНИЕ И ИСТОРИЯ =================
+function renderReport() {
+  if (!currentShift) return;
+  document.getElementById('report').textContent = buildReportText(currentShift, cards, currentExperts);
+}
+
 async function finishShift() {
-  if (!sb) { toast('База данных не настроена'); return; }
+  if (!sb) { alert('База данных не настроена'); return; }
   if (!confirm('Завершить смену? Карточки будут перенесены в архив.')) return;
   
   const reportText = document.getElementById('report').textContent;
   const { error } = await sb.from('shifts').update({ status: 'completed', report_text: reportText }).eq('id', currentShift.id);
   
-  if (error) { toast('Ошибка завершения'); return; }
+  if (error) { alert('Ошибка завершения: ' + error.message); return; }
   
   localStorage.removeItem('active_shift_id');
-  toast('Смена завершена!');
+  alert('Смена завершена!');
   location.reload();
 }
 
 async function switchTab(tab) {
   document.getElementById('tab-shift').classList.toggle('active', tab === 'shift');
   document.getElementById('tab-history').classList.toggle('active', tab === 'history');
-  document.getElementById('view-shift').classList.toggle('hidden', tab === 'history');
-  document.getElementById('view-history').classList.toggle('hidden', tab === 'shift');
+  document.getElementById('tab-analytics').classList.toggle('active', tab === 'analytics');
+  
+  document.getElementById('view-shift').classList.toggle('hidden', tab !== 'shift');
+  document.getElementById('view-history').classList.toggle('hidden', tab !== 'history');
+  document.getElementById('view-analytics').classList.toggle('hidden', tab !== 'analytics');
   
   if (tab === 'history') await loadHistory();
 }
 
+// ================= ИСТОРИЯ =================
 async function loadHistory() {
   const cont = document.getElementById('historyList');
   if (!sb) {
@@ -610,12 +718,12 @@ async function loadHistory() {
   }
   
   cont.innerHTML = data.map(s => `
-    <div class="history-item" onclick="viewHistoryShift('${s.id}')">
-      <div>
+    <div class="history-item">
+      <div style="flex:1;cursor:pointer" onclick="viewHistoryShift('${s.id}')">
         <div style="font-weight:800">${s.date} — ${s.point_name}</div>
-        <div style="font-size:12px;color:#64748b;margin-top:4px">Статус: Завершена</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px">Завершена</div>
       </div>
-      <div>➔</div>
+      <button class="del-btn" onclick="deleteShift('${s.id}')" title="Удалить смену">🗑</button>
     </div>
   `).join('');
 }
@@ -625,6 +733,80 @@ async function viewHistoryShift(id) {
   const { data } = await sb.from('shifts').select('*').eq('id', id).single();
   if (!data) return;
   alert(data.report_text);
+}
+
+async function deleteShift(id) {
+  if (!confirm('ВНИМАНИЕ! Удалить эту смену из архива? Все карточки этой смены будут безвозвратно удалены.')) return;
+  if (!sb) return;
+  
+  const { error } = await sb.from('shifts').delete().eq('id', id);
+  if (error) {
+    alert('Ошибка удаления: ' + error.message);
+  } else {
+    loadHistory(); // обновляем список
+  }
+}
+
+// ================= АНАЛИТИКА =================
+async function loadAnalytics() {
+  if (!sb) return;
+  
+  const from = document.getElementById('analyticsFrom').value;
+  const to = document.getElementById('analyticsTo').value;
+  const point = document.getElementById('analyticsPoint').value;
+  
+  if (!from || !to) { alert('Выберите даты периода'); return; }
+  
+  const resCont = document.getElementById('analyticsResult');
+  resCont.innerHTML = '<div class="empty">Загрузка данных...</div>';
+  
+  try {
+    let shiftsQuery = sb.from('shifts').select('*').gte('date', from).lte('date', to);
+    if (point !== 'Все') {
+      shiftsQuery = shiftsQuery.eq('point_name', point);
+    }
+    
+    const { data: shiftsData, error: shiftsErr } = await shiftsQuery;
+    if (shiftsErr) throw shiftsErr;
+    if (!shiftsData || shiftsData.length === 0) {
+      resCont.innerHTML = '<div class="empty">За этот период данных нет</div>';
+      return;
+    }
+
+    const shiftIds = shiftsData.map(s => s.id);
+    
+    // Получаем карточки
+    const { data: cardsData, error: cardsErr } = await sb.from('cards').select('*').in('shift_id', shiftIds);
+    if (cardsErr) throw cardsErr;
+    
+    // Получаем экспертов из этих смен
+    const { data: expertsData, error: expErr } = await sb.from('shift_experts').select('expert_name').in('shift_id', shiftIds);
+    if (expErr) throw expErr;
+    
+    const allExperts = [...new Set(expertsData.map(e => e.expert_name))];
+    
+    // Собираем общий виртуальный отчет
+    const dummyShift = { date: `${from} - ${to}`, point_name: point, unique_plan: '' };
+    const reportText = buildReportText(dummyShift, cardsData, allExperts);
+    
+    const stats = calculateStats(cardsData, allExperts);
+    
+    resCont.innerHTML = `
+      <div class="stats" style="margin-bottom:12px">
+        <div class="stat"><div class="stat-k">Всего визитов</div><div class="stat-v">${stats.global.visits}</div></div>
+        <div class="stat"><div class="stat-k">Wallet (общий)</div><div class="stat-v">${stats.global.wY}/${stats.global.wY+stats.global.wN} <span class="stat-p">(${pct(stats.global.wY, stats.global.wY+stats.global.wN)})</span></div></div>
+      </div>
+      <pre id="analyticsReport">${reportText}</pre>
+      <button class="main-btn" onclick="copyAnalyticsReport()">Скопировать отчёт</button>
+    `;
+  } catch (e) {
+    resCont.innerHTML = `<div class="empty" style="color:red">Ошибка: ${e.message}</div>`;
+  }
+}
+
+function copyAnalyticsReport() {
+  const text = document.getElementById('analyticsReport').textContent;
+  navigator.clipboard.writeText(text).then(() => toast('Скопировано!'));
 }
 
 // ================= ВСПОМОГАТЕЛЬНЫЕ =================
