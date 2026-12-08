@@ -1,534 +1,66 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#4f46e5">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>Чек-лист клиентов (Облако)</title>
-<style>
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
-  html{-webkit-text-size-adjust:100%}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    background:#f2f4f7;color:#1a202c;
-    padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(48px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));
-  }
-  .wrap{max-width:720px;margin:0 auto}
-  h1{font-size:22px;line-height:1.2;margin:6px 2px 14px;font-weight:800;letter-spacing:-.01em;user-select:none}
-  h2{font-size:16px;margin:0 0 10px;font-weight:800;user-select:none}
-  .card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(16,24,40,.08);margin-bottom:12px;}
-  .topbar{display:grid;gap:12px}
-  .lbl{font-size:12.5px;font-weight:700;color:#5b6577;margin-bottom:6px;user-select:none}
-  input[type=text],input[type=date],textarea{width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:#1a202c;transition:border-color .12s, box-shadow .12s;}
-  input:focus,textarea:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14);}
-  textarea{resize:vertical;min-height:56px;line-height:1.35}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-  .stat{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:10px 12px;min-width:0}
-  .stat-k{font-size:12px;color:#64748b;font-weight:700;line-height:1.2}
-  .stat-v{font-size:19px;font-weight:800;margin-top:4px;line-height:1.2;word-break:break-word}
-  .stat-p{color:#4f46e5;font-size:15px;font-weight:800}
-  .stat-s{font-size:12px;color:#94a3b8;margin-top:3px;line-height:1.2}
-  .client-card{padding:14px 14px 4px}
-  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-  .card-title{font-weight:800;font-size:15px;color:#111827;user-select:none}
-  .del-btn{background:#fef2f2;color:#dc2626;border:none;border-radius:10px;width:38px;height:38px;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;touch-action:manipulation;}
-  .del-btn:active{background:#fee2e2}
-  .field{margin-bottom:13px}
-  .opts{display:grid;gap:7px}
-  .cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .cols-auto{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
-  .opt{min-height:46px;padding:8px 5px;border-radius:10px;border:1.5px solid #dde2ea;background:#fff;color:#1f2937;font-size:14px;font-weight:700;font-family:inherit;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;word-break:break-word;min-width:0;transition:background .12s,border-color .12s,color .12s;touch-action:manipulation;user-select:none;}
-  .opt:active{transform:scale(.985)}
-  .opt.sel{background:#4f46e5;border-color:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.25)}
-  .nums{display:grid;gap:6px;width:100%;min-width:0}
-  .num{height:48px;min-width:0;width:100%;padding:0;border-radius:10px;border:1.5px solid #dde2ea;background:#fff;color:#1f2937;font-size:17px;font-weight:800;font-family:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;transition:background .12s,border-color .12s,color .12s;touch-action:manipulation;user-select:none;}
-  .num:active{transform:scale(.97)}
-  .num.sel{background:#4f46e5;border-color:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.25)}
-  .num:disabled{opacity:.32;cursor:not-allowed}
-  .add-btn{width:100%;padding:15px;border-radius:14px;border:2px dashed #c7cbd8;background:#fff;color:#4f46e5;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:12px;transition:background .12s,border-color .12s;touch-action:manipulation;user-select:none;}
-  .add-btn:active{background:#eef0ff;border-color:#4f46e5}
-  .empty{text-align:center;color:#94a3b8;font-size:14px;padding:18px 10px;background:#fff;border-radius:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(16,24,40,.08);}
-  pre#report{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;color:#1f2937;white-space:pre-wrap;word-break:break-word;overflow-x:auto;margin:0 0 12px;user-select:text;}
-  .main-btn{width:100%;padding:15px;border-radius:12px;border:none;background:#4f46e5;color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px;transition:background .12s;touch-action:manipulation;user-select:none;}
-  .main-btn:active{background:#4338ca}
-  .main-btn.ghost{background:#fff;color:#4f46e5;border:1.5px solid #dde2ea;margin-bottom:0}
-  .main-btn.ghost:active{background:#f5f6ff}
-  .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);background:#111827;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:100;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
-  @media (min-width:640px){ body{padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(60px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));} h1{font-size:26px} .opt{font-size:15px} .num{height:52px;font-size:19px} }
-  
-  .tabs{display:flex;gap:10px;margin-bottom:14px}
-  .tab{flex:1;padding:12px;text-align:center;background:#fff;border-radius:12px;font-weight:700;color:#64748b;cursor:pointer;border:1.5px solid transparent;box-shadow:0 1px 3px rgba(16,24,40,.08);}
-  .tab.active{background:#4f46e5;color:#fff;border-color:#4f46e5}
-  .sync-status{font-size:12px;padding:6px 10px;border-radius:8px;display:inline-block;margin-bottom:10px;font-weight:700;}
-  .sync-ok{background:#dcfce7;color:#166534}
-  .sync-loading{background:#fef9c3;color:#854d0e}
-  .sync-err{background:#fee2e2;color:#991b1b}
-  .hidden{display:none!important}
-  .expert-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-  .expert-badge{background:#e0e7ff;color:#3730a3;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
-  .expert-badge button{background:none;border:none;color:#dc2626;font-weight:900;cursor:pointer;padding:0;font-size:14px}
-  .history-item{background:#fff;padding:14px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
-  .history-item:active{background:#f8fafc}
-</style>
-</head>
-<body>
-<div class="wrap">
-  
-  <div class="tabs">
-    <div class="tab active" id="tab-shift" onclick="switchTab('shift')">Текущая смена</div>
-    <div class="tab" id="tab-history" onclick="switchTab('history')">История смен</div>
-  </div>
-
-  <!-- ЭКРАН ТЕКУЩЕЙ СМЕНЫ -->
-  <div id="view-shift">
-    <div class="card" id="shift-setup" style="margin-bottom:12px">
-      <h2>Настройка смены</h2>
-      <div class="topbar" style="margin-bottom:12px">
-        <div><div class="lbl">Дата</div><input type="date" id="shiftDate"></div>
-        <div><div class="lbl">Торговая точка</div><input type="text" id="shiftPoint" placeholder="Название"></div>
-        <div><div class="lbl">План уникальных клиентов</div><input type="text" id="shiftPlan" placeholder="0" inputmode="numeric"></div>
-      </div>
-      <div class="lbl">Эксперты на смене</div>
-      <div class="expert-list" id="expertList"></div>
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <input type="text" id="newExpertName" placeholder="Имя эксперта" style="flex:1">
-        <button class="main-btn" style="width:auto;margin:0;padding:0 16px" onclick="addExpert()">+</button>
-      </div>
-      <button class="main-btn" id="btnStartShift" onclick="startShift()">Начать смену</button>
-    </div>
-
-    <div id="shift-active" class="hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <div class="sync-status sync-ok" id="syncStatus">Синхронизировано</div>
-        <button class="main-btn ghost" style="width:auto;padding:8px 12px;font-size:13px;margin:0" onclick="finishShift()">Завершить смену</button>
-      </div>
-
-      <section class="card">
-        <h2>Сводная статистика (вся точка)</h2>
-        <div class="stats" id="globalStats"></div>
-      </section>
-
-      <button type="button" class="add-btn" onclick="addCard()">＋ Добавить клиента</button>
-      <div id="cards"></div>
-      <button type="button" class="add-btn" onclick="addCard()">＋ Добавить клиента</button>
-
-      <section class="card">
-        <h2>Готовый отчёт</h2>
-        <pre id="report"></pre>
-        <button type="button" class="main-btn" onclick="copyReport()">Скопировать отчёт</button>
-        <button type="button" class="main-btn ghost" onclick="exportCSV()">Экспорт CSV</button>
-      </section>
-    </div>
-  </div>
-
-  <!-- ЭКРАН ИСТОРИИ -->
-  <div id="view-history" class="hidden">
-    <div class="card">
-      <h2>Архив смен</h2>
-      <div id="historyList"><div class="empty">Загрузка...</div></div>
-    </div>
-  </div>
-
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-/* ================= НАСТРОЙКИ ================= */
-const SUPABASE_URL = 'https://befjlfuarzredwgurgfc.supabase.co'; // <-- ВСТАВЬТЕ СЮДА
-const SUPABASE_ANON_KEY = 'sb_publishable_RBeSWDsRYIVUxAcxNdYHzA_N5_RQnxY'; // <-- ВСТАВЬТЕ СЮДА
-/* ============================================= */
-
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-const MAX_HINTS = { LAS: 5, LAU: 3 };
-let currentShift = null;
-let currentExperts = [];
-let cards = [];
-let savedExperts = []; 
-
-async function init() {
-  const today = new Date().toISOString().split('T')[0];
-  document.getElementById('shiftDate').value = today;
-  
-  await loadSavedExperts();
-  
-  const localShiftId = localStorage.getItem('active_shift_id');
-  if (localShiftId) {
-    await loadShift(localShiftId);
-  }
-}
-
-async function loadSavedExperts() {
-  const { data } = await sb.from('experts').select('name');
-  if (data) savedExperts = data.map(d => d.name);
-}
-
-// ================= УПРАВЛЕНИЕ СМЕНОЙ =================
-async function startShift() {
-  const date = document.getElementById('shiftDate').value;
-  const point = document.getElementById('shiftPoint').value.trim();
-  const plan = parseInt(document.getElementById('shiftPlan').value) || 0;
-  
-  if (!date || !point || currentExperts.length === 0) {
-    toast('Заполните дату, точку и добавьте экспертов');
-    return;
-  }
-
-  const { data, error } = await sb.from('shifts').insert([{
-    date, point_name: point, unique_plan: plan
-  }]).select().single();
-
-  if (error) { toast('Ошибка создания смены'); return; }
-
-  currentShift = data;
-  
-  const expertInserts = currentExperts.map(name => ({ shift_id: currentShift.id, expert_name: name }));
-  await sb.from('shift_experts').insert(expertInserts);
-  
-  const uniqueExperts = [...new Set(currentExperts)];
-  const expertUpserts = uniqueExperts.map(name => ({ name }));
-  await sb.from('experts').upsert(expertUpserts, { onConflict: 'name', ignoreDuplicates: true });
-
-  localStorage.setItem('active_shift_id', currentShift.id);
-  document.getElementById('shift-setup').classList.add('hidden');
-  document.getElementById('shift-active').classList.remove('hidden');
-  
-  setupRealtime();
-}
-
-async function loadShift(shiftId) {
-  const { data: shiftData } = await sb.from('shifts').select('*').eq('id', shiftId).single();
-  if (!shiftData) return;
-  
-  currentShift = shiftData;
-  const { data: expData } = await sb.from('shift_experts').select('expert_name').eq('shift_id', shiftId);
-  currentExperts = expData.map(e => e.expert_name);
-  
-  document.getElementById('shift-setup').classList.add('hidden');
-  document.getElementById('shift-active').classList.remove('hidden');
-  document.getElementById('shiftPoint').value = currentShift.point_name;
-  document.getElementById('shiftPlan').value = currentShift.unique_plan;
-  document.getElementById('shiftDate').value = currentShift.date;
-  
-  await loadCards();
-  setupRealtime();
-  renderAll();
-}
-
-async function loadCards() {
-  const { data } = await sb.from('cards').select('*').eq('shift_id', currentShift.id).order('created_at');
-  if (data) cards = data;
-}
-
-function setupRealtime() {
-  sb.channel('custom-all-channel')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: `shift_id=eq.${currentShift.id}` }, payload => {
-      if (payload.eventType === 'INSERT') {
-        if (!cards.find(c => c.id === payload.new.id)) cards.push(payload.new);
-      } else if (payload.eventType === 'UPDATE') {
-        const idx = cards.findIndex(c => c.id === payload.new.id);
-        if (idx !== -1) cards[idx] = payload.new;
-      } else if (payload.eventType === 'DELETE') {
-        cards = cards.filter(c => c.id !== payload.old.id);
-      }
-      renderAll();
-    })
-    .subscribe();
-}
-
-// ================= РАБОТА С ЭКСПЕРТАМИ =================
-function addExpert() {
-  const input = document.getElementById('newExpertName');
-  const name = input.value.trim();
-  if (name && !currentExperts.includes(name)) {
-    currentExperts.push(name);
-    input.value = '';
-    renderExperts();
-  }
-}
-
-function removeExpert(name) {
-  currentExperts = currentExperts.filter(n => n !== name);
-  renderExperts();
-}
-
-function renderExperts() {
-  const cont = document.getElementById('expertList');
-  cont.innerHTML = currentExperts.map(name => `
-    <div class="expert-badge">${name} <button onclick="removeExpert('${name}')">✕</button></div>
-  `).join('');
-}
-
-// ================= РАБОТА С КАРТОЧКАМИ =================
-async function addCard() {
-  if (!currentShift) return;
-  const newCard = {
-    shift_id: currentShift.id,
-    expert_name: currentExperts[0] || '',
-    type: '',
-    unique_client: '',
-    relevant_offer: '',
-    hints_count: null,
-    closed_hints: null,
-    wallet: '',
-    cabinet: '',
-    iqos_lil: '',
-    pd_attraction: '',
-    degust_set: '',
-    restart: '',
-    comment: ''
-  };
-  
-  const { data, error } = await sb.from('cards').insert([newCard]).select().single();
-  if (error) { toast('Ошибка сохранения'); return; }
-  
-  setTimeout(() => {
-    const el = document.querySelector(`.client-card[data-id="${data.id}"]`);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 100);
-}
-
-async function updateCard(id, field, val) {
-  const card = cards.find(c => c.id === id);
-  if (!card) return;
-
-  if (field === 'type') {
-    if (card.type === val) return;
-    if (val !== 'LAU') { card.iqos_lil = ''; card.restart = ''; }
-    if (val !== 'LAS') { card.pd_attraction = ''; card.degust_set = ''; }
-    const max = MAX_HINTS[val];
-    if (max && card.hints_count !== null && card.hints_count > max) {
-      card.hints_count = null;
-      card.closed_hints = null;
-    }
-  }
-  if (field === 'pd_attraction' && val !== 'Продажа' && val !== 'Аренда') {
-    card.degust_set = '';
-  }
-  if (field === 'hints_count') {
-    if (card.closed_hints !== null && card.closed_hints > val) card.closed_hints = null;
-  }
-
-  card[field] = val;
-  
-  const updates = { [field]: val };
-  if (field === 'type') {
-    updates.iqos_lil = card.iqos_lil;
-    updates.restart = card.restart;
-    updates.pd_attraction = card.pd_attraction;
-    updates.degust_set = card.degust_set;
-    updates.hints_count = card.hints_count;
-    updates.closed_hints = card.closed_hints;
-  }
-  if (field === 'pd_attraction') updates.degust_set = card.degust_set;
-  if (field === 'hints_count') updates.closed_hints = card.closed_hints;
-
-  renderAll();
-  setSyncStatus('Синхронизация...', 'loading');
-
-  const { error } = await sb.from('cards').update(updates).eq('id', id);
-  if (error) {
-    setSyncStatus('Ошибка сохранения', 'err');
-    toast('Не удалось сохранить');
-  } else {
-    setSyncStatus('Синхронизировано', 'ok');
-  }
-}
-
-async function deleteCard(id) {
-  if (!confirm('Удалить карточку?')) return;
-  await sb.from('cards').delete().eq('id', id);
-}
-
-// ================= РЕНДЕРИНГ =================
-function renderAll() {
-  renderCards();
-  renderStats();
-  renderReport();
-}
-
-function renderCards() {
-  const cont = document.getElementById('cards');
-  if (!cards.length) {
-    cont.innerHTML = '<div class="empty">Нет клиентов</div>';
-    return;
-  }
-  
-  cont.innerHTML = cards.map((c, i) => {
-    const max = MAX_HINTS[c.type] || 0;
-    const hasType = !!MAX_HINTS[c.type];
-    
-    let h = `<div class="card client-card" data-id="${c.id}">
-      <div class="card-head">
-        <span class="card-title">Клиент ${i + 1}</span>
-        <button class="del-btn" onclick="deleteCard('${c.id}')">✕</button>
-      </div>
-      
-      <div class="field">
-        <div class="lbl">Эксперт</div>
-        <div class="opts cols-auto">
-          ${currentExperts.map(exp => `
-            <button class="opt ${c.expert_name === exp ? 'sel' : ''}" onclick="updateCard('${c.id}', 'expert_name', '${exp}')">${exp}</button>
-          `).join('')}
-        </div>
-      </div>`;
-
-    const optBtn = (f, v, l, cur) => `<button class="opt ${cur === v ? 'sel' : ''}" onclick="updateCard('${c.id}', '${f}', '${v}')">${l}</button>`;
-    
-    h += `<div class="field"><div class="lbl">Тип клиента</div><div class="opts cols2">${optBtn('type','LAS','LAS',c.type)}${optBtn('type','LAU','LAU',c.type)}</div></div>`;
-    h += `<div class="field"><div class="lbl">Уникальный клиент</div><div class="opts cols3">${optBtn('unique_client','Да','Да',c.unique_client)}${optBtn('unique_client','Нет','Нет',c.unique_client)}${optBtn('unique_client','Не знаю','Не знаю',c.unique_client)}</div></div>`;
-    h += `<div class="field"><div class="lbl">Релевантное предложение</div><div class="opts cols2">${optBtn('relevant_offer','Да','Да',c.relevant_offer)}${optBtn('relevant_offer','Нет','Нет',c.relevant_offer)}</div></div>`;
-
-    if (hasType) {
-      h += `<div class="field"><div class="lbl">Количество подсказок</div><div class="nums" style="grid-template-columns:repeat(${max+1},1fr)">`;
-      for(let n=0; n<=max; n++) h += `<button class="num ${c.hints_count === n ? 'sel' : ''}" onclick="updateCard('${c.id}', 'hints_count', ${n})">${n}</button>`;
-      h += `</div></div>`;
-      
-      h += `<div class="field"><div class="lbl">Закрытых подсказок</div><div class="nums" style="grid-template-columns:repeat(${max+1},1fr)">`;
-      for(let n=0; n<=max; n++) h += `<button class="num ${c.closed_hints === n ? 'sel' : ''}" ${c.hints_count === null || n > c.hints_count ? 'disabled' : ''} onclick="updateCard('${c.id}', 'closed_hints', ${n})">${n}</button>`;
-      h += `</div></div>`;
-    }
-
-    h += `<div class="field"><div class="lbl">Wallet</div><div class="opts cols3">${optBtn('wallet','Да','Да',c.wallet)}${optBtn('wallet','Нет','Нет',c.wallet)}${optBtn('wallet','Был','Был',c.wallet)}</div></div>`;
-    h += `<div class="field"><div class="lbl">Переход в ЛК</div><div class="opts cols3">${optBtn('cabinet','Да','Да',c.cabinet)}${optBtn('cabinet','Нет','Нет',c.cabinet)}${optBtn('cabinet','Не нужен','Не нужен',c.cabinet)}</div></div>`;
-
-    if (c.type === 'LAU') {
-      // Блок IQOS -> LIL (строго 4 варианта)
-      h += `<div class="field"><div class="lbl">IQOS → LIL</div><div class="opts cols-auto">${optBtn('iqos_lil','Да','Да',c.iqos_lil)}${optBtn('iqos_lil','Нет','Нет',c.iqos_lil)}${optBtn('iqos_lil','Не было','Не было',c.iqos_lil)}${optBtn('iqos_lil','Уход из потенциала','Уход из потенциала',c.iqos_lil)}</div></div>`;
-      h += `<div class="field"><div class="lbl">RESTART</div><div class="opts cols2">${optBtn('restart','Да','Да',c.restart)}${optBtn('restart','Нет','Нет',c.restart)}</div></div>`;
-    }
-
-    if (c.type === 'LAS') {
-      h += `<div class="field"><div class="lbl">ПД на привлечение</div><div class="opts cols3">${optBtn('pd_attraction','Продажа','Продажа',c.pd_attraction)}${optBtn('pd_attraction','Аренда','Аренда',c.pd_attraction)}${optBtn('pd_attraction','Не было','Не было',c.pd_attraction)}</div></div>`;
-      if (c.pd_attraction === 'Продажа' || c.pd_attraction === 'Аренда') {
-        h += `<div class="field"><div class="lbl">Дегустационный сет</div><div class="opts cols2">${optBtn('degust_set','Да','Да',c.degust_set)}${optBtn('degust_set','Нет','Нет',c.degust_set)}</div></div>`;
-      }
-    }
-
-    h += `<div class="field"><div class="lbl">Комментарий</div><textarea onchange="updateCard('${c.id}', 'comment', this.value)">${c.comment || ''}</textarea></div></div>`;
-    return h;
-  }).join('');
-}
-
-function calculateStats() {
-  const stats = { global: { visits: cards.length, wY:0, wN:0 }, experts: {} };
-  
-  currentExperts.forEach(name => {
-    stats.experts[name] = {
-      visits: 0, uY:0, uN:0, rY:0, rN:0, cY:0, cN:0,
-      iY:0, iN:0, iOut:0, lasH:0, lasC:0, lauH:0, lauC:0,
-      dY:0, dN:0, rYr:0, rNr:0, rent:0
-    };
-  });
-
-  cards.forEach(c => {
-    const exp = c.expert_name;
-    if (!stats.experts[exp]) return;
-    const s = stats.experts[exp];
-    s.visits++;
-
-    if (c.wallet === 'Да') { stats.global.wY++; s.wY++; } 
-    else if (c.wallet === 'Нет') { stats.global.wN++; s.wN++; }
-    
-    if (c.unique_client === 'Да') s.uY++; else if (c.unique_client === 'Нет') s.uN++;
-    if (c.relevant_offer === 'Да') s.rY++; else if (c.relevant_offer === 'Нет') s.rN++;
-    if (c.cabinet === 'Да') s.cY++; else if (c.cabinet === 'Нет') s.cN++;
-
-    if (c.type === 'LAU') {
-      // IQOS -> LIL: Да/Нет идут в счет, остальное нет
-      if (c.iqos_lil === 'Да') s.iY++;
-      else if (c.iqos_lil === 'Нет') s.iN++;
-      else if (c.iqos_lil === 'Уход из потенциала') { s.iOut++; s.rent++; } 
-      // 'Не было' просто игнорируется
-      
-      if (c.restart === 'Да') s.rYr++;
-      else if (c.restart === 'Нет') s.rNr++;
-
-      if (c.hints_count !== null) { s.lauH += c.hints_count; s.lauC += (c.closed_hints || 0); }
-    }
-
-    if (c.type === 'LAS') {
-      if (c.hints_count !== null) { s.lasH += c.hints_count; s.lasC += (c.closed_hints || 0); }
-      if (c.pd_attraction === 'Продажа' || c.pd_attraction === 'Аренда') {
-        if (c.degust_set === 'Да') s.dY++;
-        else if (c.degust_set === 'Нет') s.dN++;
-      }
-    }
-  });
-  
-  return stats;
-}
-
-function pct(part, total) { return total === 0 ? '0%' : Math.round(part / total * 100) + '%'; }
-
 function renderStats() {
   const s = calculateStats().global;
-  document.getElementById('globalStats').innerHTML = `
+  document.getElementById('globalStats').innerHTML = 
     <div class="stat"><div class="stat-k">Визиты</div><div class="stat-v">${s.visits}</div></div>
     <div class="stat"><div class="stat-k">Wallet</div><div class="stat-v">${s.wY}/${s.wY+s.wN} <span class="stat-p">(${pct(s.wY, s.wY+s.wN)})</span></div></div>
-  `;
+  ;
 }
 
 function renderReport() {
   const stats = calculateStats();
   const lines = [];
   
+  if (!currentShift) return;
+  
   lines.push(currentShift.date);
   lines.push(currentShift.point_name);
   lines.push('');
-  lines.push(`Уник. клиенты план: ${currentShift.unique_plan}`);
-  lines.push(`Визиты: ${stats.global.visits}`);
-  lines.push(`Wallet: ${stats.global.wY} / ${stats.global.wY + stats.global.wN} (${pct(stats.global.wY, stats.global.wY + stats.global.wN)})`);
+  lines.push(Уник. клиенты план: ${currentShift.unique_plan});
+  lines.push(Визиты: ${stats.global.visits});
+  lines.push(Wallet: ${stats.global.wY} / ${stats.global.wY + stats.global.wN} (${pct(stats.global.wY, stats.global.wY + stats.global.wN)}));
   lines.push('');
   
   lines.push('Релевантное предложение:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})); });
   lines.push('');
   
   lines.push('Переход в личный кабинет:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})); });
   lines.push('');
   
-  // Блок IQOS -> LIL (добавлен по вашему требованию)
   lines.push('IQOS->LIL:');
   lines.push('Закрытых подсказок:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})); });
   lines.push('уход из потенциала:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iOut}`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.iOut}); });
   lines.push('');
 
   lines.push('RESTART:');
   lines.push('Закрытых подсказок:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rYr} / ${s.rYr+s.rNr} (${pct(s.rYr, s.rYr+s.rNr)})`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.rYr} / ${s.rYr+s.rNr} (${pct(s.rYr, s.rYr+s.rNr)})); });
   lines.push('');
   
   lines.push('Выдано аренд (уход из потенциала):');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rent} шт`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.rent} шт); });
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAS');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})); });
   lines.push('');
   
   lines.push('LAS, с дег сетом:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})); });
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAU');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})); });
   
   document.getElementById('report').textContent = lines.join('\n');
 }
 
 // ================= ЗАВЕРШЕНИЕ И ИСТОРИЯ =================
 async function finishShift() {
+  if (!sb) { toast('База данных не настроена'); return; }
   if (!confirm('Завершить смену? Карточки будут перенесены в архив.')) return;
   
   const reportText = document.getElementById('report').textContent;
@@ -552,14 +84,19 @@ async function switchTab(tab) {
 
 async function loadHistory() {
   const cont = document.getElementById('historyList');
+  if (!sb) {
+    cont.innerHTML = '<div class="empty">База данных не настроена</div>';
+    return;
+  }
+  
   const { data, error } = await sb.from('shifts').select('*').eq('status', 'completed').order('date', { ascending: false });
   
-  if (error || !data || data.length === 0) {
+  if (error  !data  data.length === 0) {
     cont.innerHTML = '<div class="empty">Архив пуст</div>';
     return;
   }
   
-  cont.innerHTML = data.map(s => `
+  cont.innerHTML = data.map(s => 
     <div class="history-item" onclick="viewHistoryShift('${s.id}')">
       <div>
         <div style="font-weight:800">${s.date} — ${s.point_name}</div>
@@ -567,10 +104,11 @@ async function loadHistory() {
       </div>
       <div>➔</div>
     </div>
-  `).join('');
+  ).join('');
 }
 
 async function viewHistoryShift(id) {
+  if (!sb) return;
   const { data } = await sb.from('shifts').select('*').eq('id', id).single();
   if (!data) return;
   alert(data.report_text);
@@ -579,26 +117,29 @@ async function viewHistoryShift(id) {
 // ================= ВСПОМОГАТЕЛЬНЫЕ =================
 function setSyncStatus(text, type) {
   const el = document.getElementById('syncStatus');
-  el.textContent = text;
-  el.className = 'sync-status ' + (type === 'ok' ? 'sync-ok' : type === 'loading' ? 'sync-loading' : 'sync-err');
+  if (el) {
+    el.textContent = text;
+    el.className = 'sync-status ' + (type === 'ok' ? 'sync-ok' : type === 'loading' ? 'sync-loading' : 'sync-err');
+  }
 }
 
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
+  setTimeout(() => t.classList.remove('show'), 3000);
 }
 
 function copyReport() {
   const text = document.getElementById('report').textContent;
+  if (!text) return;
   navigator.clipboard.writeText(text).then(() => toast('Скопировано!'));
 }
 
 function exportCSV() {
   const headers = ['Номер','Эксперт','Тип','Уник','Релев','Подсказки','Закрыто','Wallet','ЛК','IQOS','ПД','Дегуст','RESTART','Коммент'];
   const rows = cards.map((c, i) => [i+1, c.expert_name, c.type, c.unique_client, c.relevant_offer, c.hints_count, c.closed_hints, c.wallet, c.cabinet, c.iqos_lil, c.pd_attraction, c.degust_set, c.restart, c.comment]);
-  const csv = [headers, ...rows].map(r => r.map(v => `"${v || ''}"`).join(';')).join('\n');
+  const csv = [headers, ...rows].map(r => r.map(v => "${v || ''}").join(';')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'shift.csv'; a.click();
 }
