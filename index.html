@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Чек-лист клиентов</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:#f2f4f7;color:#1a202c;
+    -webkit-text-size-adjust:100%;
+    padding:12px 12px 48px;
+  }
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:22px;line-height:1.2;margin:6px 2px 14px;font-weight:800;letter-spacing:-.01em}
+  h2{font-size:16px;margin:0 0 10px;font-weight:800}
+
+  .card{
+    background:#fff;border-radius:16px;padding:14px;
+    box-shadow:0 1px 3px rgba(16,24,40,.08);
+    margin-bottom:12px;
+  }
+
+  /* ---------- Верхняя панель ---------- */
+  .topbar{display:grid;gap:12px}
+  .lbl{font-size:12.5px;font-weight:700;color:#5b6577;margin-bottom:6px;letter-spacing:.01em}
+  input[type=text],input[type=date],textarea{
+    width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;
+    font-size:16px;font-family:inherit;background:#fff;color:#1a202c;
+    transition:border-color .12s, box-shadow .12s;
+  }
+  input[type=text]:focus,input[type=date]:focus,textarea:focus{
+    outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14);
+  }
+  textarea{resize:vertical;min-height:56px;line-height:1.35}
+
+  /* ---------- Статистика ---------- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:10px 12px;min-width:0}
+  .stat-k{font-size:12px;color:#64748b;font-weight:700;line-height:1.2}
+  .stat-v{font-size:19px;font-weight:800;margin-top:4px;line-height:1.2;word-break:break-word}
+  .stat-p{color:#4f46e5;font-size:15px;font-weight:800}
+  .stat-s{font-size:12px;color:#94a3b8;margin-top:3px;line-height:1.2}
+
+  /* ---------- Карточка клиента ---------- */
+  .client-card{padding:14px 14px 4px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .card-title{font-weight:800;font-size:15px;color:#111827}
+  .del-btn{
+    background:#fef2f2;color:#dc2626;border:none;border-radius:10px;
+    width:38px;height:38px;font-size:16px;font-weight:700;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex:none;
+  }
+  .del-btn:active{background:#fee2e2}
+
+  .field{margin-bottom:13px}
+  .opts{display:grid;gap:7px}
+  .cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cols-auto{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+
+  .opt{
+    min-height:46px;padding:8px 5px;border-radius:10px;
+    border:1.5px solid #dde2ea;background:#fff;color:#1f2937;
+    font-size:14px;font-weight:700;font-family:inherit;line-height:1.15;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    cursor:pointer;word-break:break-word;min-width:0;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  .opt:active{transform:scale(.985)}
+  .opt.sel{background:#4f46e5;border-color:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.25)}
+
+  /* ---------- Числовые кнопки: строго одна линия ---------- */
+  .nums{display:grid;gap:6px;width:100%;min-width:0}
+  .num{
+    height:48px;min-width:0;width:100%;padding:0;border-radius:10px;
+    border:1.5px solid #dde2ea;background:#fff;color:#1f2937;
+    font-size:17px;font-weight:800;font-family:inherit;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;overflow:hidden;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  .num:active{transform:scale(.97)}
+  .num.sel{background:#4f46e5;border-color:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.25)}
+  .num:disabled{opacity:.32;cursor:not-allowed}
+
+  /* ---------- Добавить клиента ---------- */
+  .add-btn{
+    width:100%;padding:15px;border-radius:14px;border:2px dashed #c7cbd8;background:#fff;
+    color:#4f46e5;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;
+    margin-bottom:12px;transition:background .12s,border-color .12s;
+  }
+  .add-btn:active{background:#eef0ff;border-color:#4f46e5}
+
+  .empty{
+    text-align:center;color:#94a3b8;font-size:14px;padding:18px 10px;
+    background:#fff;border-radius:16px;margin-bottom:12px;
+    box-shadow:0 1px 3px rgba(16,24,40,.08);
+  }
+
+  /* ---------- Отчёт ---------- */
+  pre#report{
+    background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    font-size:13px;line-height:1.5;color:#1f2937;
+    white-space:pre-wrap;word-break:break-word;overflow-x:auto;
+    margin:0 0 12px;
+  }
+  .main-btn{
+    width:100%;padding:15px;border-radius:12px;border:none;
+    background:#4f46e5;color:#fff;font-size:16px;font-weight:800;font-family:inherit;
+    cursor:pointer;margin-bottom:10px;transition:background .12s;
+  }
+  .main-btn:active{background:#4338ca}
+  .main-btn.ghost{background:#fff;color:#4f46e5;border:1.5px solid #dde2ea;margin-bottom:0}
+  .main-btn.ghost:active{background:#f5f6ff}
+
+  /* ---------- Тост ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,24px);
+    background:#111827;color:#fff;padding:12px 20px;border-radius:12px;
+    font-size:14px;font-weight:700;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:100;max-width:88vw;text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (min-width:640px){
+    body{padding:20px 20px 60px}
+    h1{font-size:26px}
+    .opt{font-size:15px}
+    .num{height:52px;font-size:19px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Чек-лист клиентов</h1>
+
+  <!-- Дата и точка -->
+  <div class="card topbar">
+    <div>
+      <div class="lbl">Дата</div>
+      <input type="date" id="dateInput">
+    </div>
+    <div>
+      <div class="lbl">Торговая точка</div>
+      <input type="text" id="pointInput" placeholder="Название точки" autocomplete="off">
+    </div>
+  </div>
+
+  <!-- Сводная статистика -->
+  <section class="card">
+    <h2>Сводная статистика</h2>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <!-- Добавить клиента (верх) -->
+  <button type="button" class="add-btn" id="addTop">＋ Добавить клиента</button>
+
+  <!-- Список карточек -->
+  <div id="cards"></div>
+
+  <!-- Добавить клиента (низ) -->
+  <button type="button" class="add-btn" id="addBottom">＋ Добавить клиента</button>
+
+  <!-- Готовый отчёт -->
+  <section class="card">
+    <h2>Готовый отчёт</h2>
+    <pre id="report"></pre>
+    <button type="button" class="main-btn" id="copyBtn">Скопировать отчёт</button>
+    <button type="button" class="main-btn ghost" id="csvBtn">Экспорт CSV</button>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'las_lau_checklist_v1';
+  var MAX_HINTS = { LAS: 5, LAU: 3 };
+
+  var state = {
+    date: todayISO(),
+    point: '',
+    cards: []
+  };
+
+  /* ---------------- Утилиты ---------------- */
+
+  function todayISO() {
+    var d = new Date();
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function fmtDate(v) {
+    if (!v) return '';
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    return m ? (m[3] + '.' + m[2] + '.' + m[1]) : v;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function pctText(part, total) {
+    if (!total) return '—';
+    return Math.round(part / total * 100) + '%';
+  }
+
+  function newCard() {
+    return {
+      id: uid(),
+      type: '',
+      unique: '',
+      relevant: '',
+      hints: null,
+      closed: null,
+      wallet: '',
+      cabinet: '',
+      iqos: '',
+      pd: '',
+      degust: '',
+      comment: ''
+    };
+  }
+
+  function normalizeCard(c) {
+    var n = newCard();
+    if (c && typeof c === 'object') {
+      n.id = typeof c.id === 'string' && c.id ? c.id : n.id;
+      n.type = (c.type === 'LAS' || c.type === 'LAU') ? c.type : '';
+      n.unique = c.unique || '';
+      n.relevant = c.relevant || '';
+      n.hints = (typeof c.hints === 'number' && c.hints >= 0) ? c.hints : null;
+      n.closed = (typeof c.closed === 'number' && c.closed >= 0) ? c.closed : null;
+      n.wallet = c.wallet || '';
+      n.cabinet = c.cabinet || '';
+      n.iqos = c.iqos || '';
+      n.pd = c.pd || '';
+      n.degust = c.degust || '';
+      n.comment = c.comment || '';
+      if (n.type && MAX_HINTS[n.type] != null && n.hints !== null) {
+        if (n.hints > MAX_HINTS[n.type]) { n.hints = null; n.closed = null; }
+      }
+      if (n.hints === null) { n.closed = null; }
+      else if (n.closed !== null && n.closed > n.hints) { n.closed = null; }
+    }
+    return n;
+  }
+
+  /* ---------------- Сохранение ---------------- */
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { /* localStorage недоступен — молча игнорируем */ }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      state.date = typeof d.date === 'string' ? d.date : todayISO();
+      state.point = typeof d.point === 'string' ? d.point : '';
+      state.cards = Array.isArray(d.cards) ? d.cards.map(normalizeCard) : [];
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ---------------- Отрисовка карточек ---------------- */
+
+  function optBtn(field, val, label, cur) {
+    return '<button type="button" class="opt' + (cur === val ? ' sel' : '') +
+      '" data-field="' + field + '" data-val="' + esc(val) + '">' + esc(label) + '</button>';
+  }
+
+  function fieldHTML(label, field, options, cur, cls) {
+    var inner = options.map(function (o) { return optBtn(field, o[0], o[1], cur); }).join('');
+    return '<div class="field"><div class="lbl">' + label + '</div>' +
+      '<div class="opts ' + (cls || '') + '">' + inner + '</div></div>';
+  }
+
+  function numGridHTML(field, max, cur, limit) {
+    var html = '';
+    for (var i = 0; i <= max; i++) {
+      var disabled = i > limit;
+      html += '<button type="button" class="num' + (cur === i ? ' sel' : '') +
+        '" data-field="' + field + '" data-num="' + i + '"' +
+        (disabled ? ' disabled' : '') + '>' + i + '</button>';
+    }
+    return '<div class="nums" style="grid-template-columns:repeat(' + (max + 1) +
+      ',minmax(0,1fr))">' + html + '</div>';
+  }
+
+  function cardInner(c, i) {
+    var max = MAX_HINTS[c.type] || 0;
+    var hasType = !!MAX_HINTS[c.type];
+    var h = '';
+
+    h += '<div class="card-head">' +
+      '<span class="card-title">Клиент ' + (i + 1) + '</span>' +
+      '<button type="button" class="del-btn" data-del="1" aria-label="Удалить клиента">✕</button>' +
+      '</div>';
+
+    h += fieldHTML('Тип клиента', 'type',
+      [['LAS', 'LAS'], ['LAU', 'LAU']], c.type, 'cols2');
+
+    h += fieldHTML('Уникальный клиент', 'unique',
+      [['Да', 'Да'], ['Нет', 'Нет'], ['Не знаю', 'Не знаю']], c.unique, 'cols3');
+
+    h += fieldHTML('Релевантное предложение', 'relevant',
+      [['Да', 'Да'], ['Нет', 'Нет']], c.relevant, 'cols2');
+
+    if (hasType) {
+      h += '<div class="field"><div class="lbl">Количество подсказок</div>' +
+        numGridHTML('hints', max, c.hints, max) + '</div>';
+      h += '<div class="field"><div class="lbl">Количество закрытых подсказок</div>' +
+        numGridHTML('closed', max, c.closed, c.hints === null ? -1 : c.hints) + '</div>';
+    }
+
+    h += fieldHTML('Wallet', 'wallet',
+      [['Да', 'Да'], ['Нет', 'Нет'], ['Был', 'Был']], c.wallet, 'cols3');
+
+    h += fieldHTML('Переход в личный кабинет', 'cabinet',
+      [['Да', 'Да'], ['Нет', 'Нет'], ['Не нужен', 'Не нужен']], c.cabinet, 'cols3');
+
+    if (c.type === 'LAU') {
+      h += fieldHTML('IQOS → LIL', 'iqos',
+        [['Да', 'Да'], ['Нет', 'Нет'], ['Не было', 'Не было'], ['Уход из потенциала', 'Уход из потенциала']],
+        c.iqos, 'cols-auto');
+    }
+
+    if (c.type === 'LAS') {
+      h += fieldHTML('ПД на привлечение', 'pd',
+        [['Продажа', 'Продажа'], ['Аренда', 'Аренда'], ['Не было', 'Не было']], c.pd, 'cols3');
+
+      if (c.pd === 'Продажа' || c.pd === 'Аренда') {
+        h += fieldHTML('Дегустационный сет', 'degust',
+          [['Да', 'Да'], ['Нет', 'Нет']], c.degust, 'cols2');
+      }
+    }
+
+    h += '<div class="field"><div class="lbl">Комментарий</div>' +
+      '<textarea data-comment="1" rows="2" placeholder="Необязательно">' +
+      esc(c.comment) + '</textarea></div>';
+
+    return h;
+  }
+
+  function renderCards() {
+    var cont = document.getElementById('cards');
+    if (!state.cards.length) {
+      cont.innerHTML = '<div class="empty">Пока нет клиентов. Нажмите «＋ Добавить клиента».</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < state.cards.length; i++) {
+      var c = state.cards[i];
+      html += '<div class="card client-card" data-id="' + c.id + '">' +
+        cardInner(c, i) + '</div>';
+    }
+    cont.innerHTML = html;
+  }
+
+  /* ---------------- Расчёты ---------------- */
+
+  function computeStats() {
+    var cards = state.cards;
+    var s = {
+      visits: cards.length,
+      uY: 0, uN: 0,
+      rY: 0, rN: 0,
+      wY: 0, wN: 0,
+      cY: 0, cN: 0,
+      iY: 0, iN: 0, iOut: 0,
+      lasH: 0, lasC: 0,
+      lauH: 0, lauC: 0,
+      dY: 0, dN: 0,
+      pdSale: 0, pdRent: 0, pdNone: 0
+    };
+
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+
+      if (c.unique === 'Да') s.uY++;
+      else if (c.unique === 'Нет') s.uN++;
+
+      if (c.relevant === 'Да') s.rY++;
+      else if (c.relevant === 'Нет') s.rN++;
+
+      if (c.wallet === 'Да') s.wY++;
+      else if (c.wallet === 'Нет') s.wN++;
+
+      if (c.cabinet === 'Да') s.cY++;
+      else if (c.cabinet === 'Нет') s.cN++;
+
+      if (c.type === 'LAU') {
+        if (c.iqos === 'Да') s.iY++;
+        else if (c.iqos === 'Нет') s.iN++;
+        else if (c.iqos === 'Уход из потенциала') s.iOut++;
+
+        if (c.hints !== null) {
+          s.lauH += c.hints;
+          s.lauC += (c.closed === null ? 0 : c.closed);
+        }
+      }
+
+      if (c.type === 'LAS') {
+        if (c.hints !== null) {
+          s.lasH += c.hints;
+          s.lasC += (c.closed === null ? 0 : c.closed);
+        }
+
+        if (c.pd === 'Продажа') s.pdSale++;
+        else if (c.pd === 'Аренда') s.pdRent++;
+        else if (c.pd === 'Не было') s.pdNone++;
+
+        if (c.pd === 'Продажа' || c.pd === 'Аренда') {
+          if (c.degust === 'Да') s.dY++;
+          else if (c.degust === 'Нет') s.dN++;
+        }
+      }
+    }
+
+    return s;
+  }
+
+  function renderStats() {
+    var s = computeStats();
+    var stat = function (k, v, p, sub) {
+      return '<div class="stat">' +
+        '<div class="stat-k">' + k + '</div>' +
+        '<div class="stat-v">' + v + (p ? ' <span class="stat-p">' + p + '</span>' : '') + '</div>' +
+        (sub ? '<div class="stat-s">' + sub + '</div>' : '') +
+        '</div>';
+    };
+
+    var html = '';
+    html += stat('Визиты', s.visits);
+
+    html += stat('Уникальные клиенты', s.uY, pctText(s.uY, s.uY + s.uN),
+      'Да ' + s.uY + ' / Нет ' + s.uN);
+
+    html += stat('Релевантное предложение', pctText(s.rY, s.rY + s.rN), '',
+      'Да ' + s.rY + ' / Нет ' + s.rN);
+
+    html += stat('Wallet', pctText(s.wY, s.wY + s.wN), '',
+      'Да ' + s.wY + ' / Нет ' + s.wN);
+
+    html += stat('Переход в личный кабинет', pctText(s.cY, s.cY + s.cN), '',
+      'Да ' + s.cY + ' / Нет ' + s.cN);
+
+    html += stat('IQOS → LIL', pctText(s.iY, s.iY + s.iN), '',
+      'Да ' + s.iY + ' / Нет ' + s.iN);
+
+    html += stat('Уход из потенциала', s.iOut);
+
+    html += stat('Подсказки LAS', s.lasC + '/' + s.lasH,
+      pctText(s.lasC, s.lasH), 'закрыто / всего');
+
+    html += stat('Подсказки LAU', s.lauC + '/' + s.lauH,
+      pctText(s.lauC, s.lauH), 'закрыто / всего');
+
+    html += stat('Дегустационный сет (LAS)', pctText(s.dY, s.dY + s.dN), '',
+      'Да ' + s.dY + ' / Нет ' + s.dN);
+
+    html += stat('ПД: Продажа', s.pdSale);
+    html += stat('ПД: Аренда', s.pdRent);
+    html += stat('ПД: Не было', s.pdNone);
+
+    document.getElementById('stats').innerHTML = html;
+  }
+
+  /* ---------------- Отчёт ---------------- */
+
+  function buildReport() {
+    var s = computeStats();
+    var dateStr = fmtDate(state.date);
+    var point = (state.point || '').trim();
+
+    var lines = [
+      dateStr ? ('Дата ' + dateStr) : 'Дата',
+      point,
+      '',
+      'Уник. клиенты план:',
+      'Визиты: ' + s.visits,
+      'Wallet: ' + s.wY + '/' + (s.wY + s.wN) + ' (' + pctText(s.wY, s.wY + s.wN) + ')',
+      '',
+      'Переход в личный кабинет: ' + s.cY + '/' + (s.cY + s.cN) + ' (' + pctText(s.cY, s.cY + s.cN) + ')',
+      '',
+      'IQOS->LIL:',
+      'Закрытых подсказок: ' + s.iY + '/' + (s.iY + s.iN) + ' (' + pctText(s.iY, s.iY + s.iN) + ')',
+      'уход из потенциала: ' + s.iOut,
+      '',
+      '% ЗАКРЫТЫХ ПОДСКАЗОК LAS',
+      'Подсказки: ' + s.lasC + '/' + s.lasH + '(' + pctText(s.lasC, s.lasH) + ')',
+      'LAS, с дег сетом: ' + s.dY + '/' + (s.dY + s.dN) + '(' + pctText(s.dY, s.dY + s.dN) + ')',
+      '',
+      '% ЗАКРЫТЫХ ПОДСКАЗОК LAU',
+      'Подсказки: ' + s.lauC + '/' + s.lauH + ' (' + pctText(s.lauC, s.lauH) + ')',
+      '',
+      'ПД на привлечение',
+      'Продажа - ' + s.pdSale,
+      'Аренда - ' + s.pdRent
+    ];
+
+    return lines.join('\n');
+  }
+
+  function renderReport() {
+    document.getElementById('report').textContent = buildReport();
+  }
+
+  /* ---------------- Обновление ---------------- */
+
+  function commit() {
+    save();
+    renderCards();
+    renderStats();
+    renderReport();
+  }
+
+  /* ---------------- Действия с карточками ---------------- */
+
+  function addCard() {
+    var c = newCard();
+    state.cards.push(c);
+    commit();
+
+    requestAnimationFrame(function () {
+      var el = document.querySelector('.client-card[data-id="' + c.id + '"]');
+      if (el && el.scrollIntoView) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
+  function removeCard(id) {
+    var idx = -1;
+    for (var i = 0; i < state.cards.length; i++) {
+      if (state.cards[i].id === id) { idx = i; break; }
+    }
+    if (idx === -1) return;
+    if (!window.confirm('Удалить карточку клиента №' + (idx + 1) + '?')) return;
+    state.cards.splice(idx, 1);
+    commit();
+  }
+
+  function setOption(card, field, val) {
+    if (field === 'type') {
+      if (card.type === val) return;
+      card.type = val;
+
+      // сброс неприменимых полей
+      if (val !== 'LAU') card.iqos = '';
+      if (val !== 'LAS') { card.pd = ''; card.degust = ''; }
+
+      var max = MAX_HINTS[val];
+      if (max != null) {
+        if (card.hints !== null && card.hints > max) { card.hints = null; card.closed = null; }
+        if (card.closed !== null && card.hints !== null && card.closed > card.hints) card.closed = null;
+      }
+    } else if (field === 'pd') {
+      card.pd = val;
+      if (val !== 'Продажа' && val !== 'Аренда') card.degust = '';
+    } else {
+      card[field] = val;
+    }
+    commit();
+  }
+
+  function setNumber(card, field, val) {
+    if (field === 'hints') {
+      if (card.hints === val) return;
+      card.hints = val;
+      if (card.closed !== null && card.closed > val) card.closed = null;
+    } else if (field === 'closed') {
+      if (card.hints === null || val > card.hints) return;
+      if (card.closed === val) return;
+      card.closed = val;
+    }
+    commit();
+  }
+
+  /* ---------------- Копирование ---------------- */
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  function copyReport() {
+    var text = buildReport();
+
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.left = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) {
+        toast('Отчёт скопирован');
+      } else {
+        toast('Не удалось скопировать. Выделите текст вручную.');
+      }
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast('Отчёт скопирован');
+      }).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* ---------------- CSV ---------------- */
+
+  function csvCell(v) {
+    var s = (v == null) ? '' : String(v);
+    if (/[",;\n\r]/.test(s)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function exportCSV() {
+    var headers = [
+      'Номер клиента', 'Тип клиента', 'Уникальный клиент', 'Релевантное предложение',
+      'Количество подсказок', 'Количество закрытых подсказок', 'Wallet',
+      'Переход в личный кабинет', 'IQOS → LIL', 'ПД на привлечение',
+      'Дегустационный сет', 'Комментарий'
+    ];
+
+    var rows = state.cards.map(function (c, i) {
+      return [
+        i + 1,
+        c.type,
+        c.unique,
+        c.relevant,
+        c.hints === null ? '' : c.hints,
+        c.closed === null ? '' : c.closed,
+        c.wallet,
+        c.cabinet,
+        c.iqos,
+        c.pd,
+        c.degust,
+        c.comment
+      ];
+    });
+
+    var all = [headers].concat(rows);
+    var csv = all.map(function (r) {
+      return r.map(csvCell).join(';');
+    }).join('\r\n');
+
+    var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'clients_' + (state.date || 'export') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+
+    toast('CSV-файл сохранён');
+  }
+
+  /* ---------------- События ---------------- */
+
+  document.getElementById('addTop').addEventListener('click', addCard);
+  document.getElementById('addBottom').addEventListener('click', addCard);
+  document.getElementById('copyBtn').addEventListener('click', copyReport);
+  document.getElementById('csvBtn').addEventListener('click', exportCSV);
+
+  var cardsEl = document.getElementById('cards');
+
+  cardsEl.addEventListener('click', function (e) {
+    var cardEl = e.target.closest ? e.target.closest('.client-card') : null;
+    if (!cardEl) return;
+
+    var id = cardEl.getAttribute('data-id');
+    var card = null;
+    for (var i = 0; i < state.cards.length; i++) {
+      if (state.cards[i].id === id) { card = state.cards[i]; break; }
+    }
+    if (!card) return;
+
+    if (e.target.closest('[data-del]')) {
+      removeCard(id);
+      return;
+    }
+
+    var numBtn = e.target.closest('button.num');
+    if (numBtn) {
+      if (numBtn.disabled) return;
+      setNumber(card, numBtn.getAttribute('data-field'), parseInt(numBtn.getAttribute('data-num'), 10));
+      return;
+    }
+
+    var optBtnEl = e.target.closest('button.opt');
+    if (optBtnEl) {
+      setOption(card, optBtnEl.getAttribute('data-field'), optBtnEl.getAttribute('data-val'));
+      return;
+    }
+  });
+
+  cardsEl.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches('textarea[data-comment]')) return;
+    var cardEl = t.closest('.client-card');
+    if (!cardEl) return;
+    var id = cardEl.getAttribute('data-id');
+    for (var i = 0; i < state.cards.length; i++) {
+      if (state.cards[i].id === id) {
+        state.cards[i].comment = t.value;
+        save();
+        break;
+      }
+    }
+  });
+
+  document.getElementById('dateInput').addEventListener('input', function (e) {
+    state.date = e.target.value;
+    save();
+    renderReport();
+  });
+
+  document.getElementById('pointInput').addEventListener('input', function (e) {
+    state.point = e.target.value;
+    save();
+    renderReport();
+  });
+
+  /* ---------------- Старт ---------------- */
+
+  function init() {
+    var loaded = load();
+    if (!loaded) {
+      state.date = todayISO();
+      state.point = '';
+      state.cards = [];
+    }
+    document.getElementById('dateInput').value = state.date || '';
+    document.getElementById('pointInput').value = state.point || '';
+    commit();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
