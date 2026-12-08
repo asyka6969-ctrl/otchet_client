@@ -32,9 +32,34 @@
   .stat-v{font-size:19px;font-weight:800;margin-top:4px;line-height:1.2;word-break:break-word}
   .stat-p{color:#4f46e5;font-size:15px;font-weight:800}
   .stat-s{font-size:12px;color:#94a3b8;margin-top:3px;line-height:1.2}
+  
   .client-card{padding:14px 14px 4px}
   .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-  .card-title{font-weight:800;font-size:15px;color:#111827;user-select:none}
+  
+  /* Новый стиль для редактируемого имени клиента */
+  .card-title-input {
+    font-weight: 800;
+    font-size: 15px;
+    color: #111827;
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 6px 10px;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 220px;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .card-title-input::placeholder {
+    color: #9ca3af;
+    font-weight: 700;
+  }
+  .card-title-input:hover, .card-title-input:focus {
+    border-color: #dde2ea;
+    background: #f8fafc;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(79,70,229,.1);
+  }
+
   .del-btn{background:#fef2f2;color:#dc2626;border:none;border-radius:10px;width:38px;height:38px;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;touch-action:manipulation;}
   .del-btn:active{background:#fee2e2}
   .field{margin-bottom:13px}
@@ -506,7 +531,8 @@ async function addCard() {
     pd_attraction: '',
     degust_set: '',
     restart: '', 
-    comment: ''
+    comment: '',
+    client_name: ''
   };
   
   setSyncStatus('Синхронизация...', 'loading');
@@ -528,6 +554,21 @@ async function addCard() {
     const el = document.querySelector(`.client-card[data-id="${data.id}"]`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 100);
+}
+
+// Функция для сохранения имени клиента
+async function updateCardName(id, val) {
+  if (!sb) return;
+  const card = cards.find(c => c.id === id);
+  if (!card) return;
+  
+  card.client_name = val.trim();
+  
+  // Обновляем только если есть изменения
+  const { error } = await sb.from('cards').update({ client_name: card.client_name }).eq('id', id);
+  if (error) {
+    console.error('Ошибка сохранения имени:', error);
+  }
 }
 
 async function updateCard(id, field, val) {
@@ -616,9 +657,10 @@ function renderCards() {
       availableExperts.push(c.expert_name);
     }
 
+    // Поле для имени клиента
     let h = `<div class="card client-card" data-id="${c.id}">
       <div class="card-head">
-        <span class="card-title">Клиент ${i + 1}</span>
+        <input type="text" class="card-title-input" value="${c.client_name || ''}" placeholder="Клиент ${i + 1}" onchange="updateCardName('${c.id}', this.value)">
         <button class="del-btn" onclick="deleteCard('${c.id}')">✕</button>
       </div>
       
@@ -983,8 +1025,9 @@ function copyReport() {
 }
 
 function exportCSV() {
-  const headers = ['Номер','Эксперт','Тип','Уник','Релев','Подсказки','Закрыто','Wallet','ЛК','IQOS','ПД','Дегуст','Коммент'];
-  const rows = cards.map((c, i) => [i+1, c.expert_name, c.type, c.unique_client, c.relevant_offer, c.hints_count, c.closed_hints, c.wallet, c.cabinet, c.iqos_lil, c.pd_attraction, c.degust_set, c.comment]);
+  // Добавили 'Имя клиента' в экспорт
+  const headers = ['Номер','Имя клиента','Эксперт','Тип','Уник','Релев','Подсказки','Закрыто','Wallet','ЛК','IQOS','ПД','Дегуст','Коммент'];
+  const rows = cards.map((c, i) => [i+1, c.client_name || '', c.expert_name, c.type, c.unique_client, c.relevant_offer, c.hints_count, c.closed_hints, c.wallet, c.cabinet, c.iqos_lil, c.pd_attraction, c.degust_set, c.comment]);
   const csv = [headers, ...rows].map(r => r.map(v => `"${v || ''}"`).join(';')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'shift.csv'; a.click();
