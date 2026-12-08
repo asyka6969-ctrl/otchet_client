@@ -109,7 +109,7 @@
         
         <div id="shiftPdPlanContainer" class="hidden">
           <div class="lbl">План ПД на привлечение (Лента)</div>
-          <input type="number" id="shiftPdPlan" placeholder="0">
+          <input type="number" id="shiftPdPlan" placeholder="0" step="any">
         </div>
       </div>
       
@@ -136,7 +136,7 @@
           </div>
           <div id="activePdPlanContainer" style="flex:1; display:none;">
             <div class="lbl">План ПД</div>
-            <input type="number" id="activePdPlan" onchange="updateActivePlan('pd_plan', this.value)">
+            <input type="number" id="activePdPlan" onchange="updateActivePlan('pd_plan', this.value)" step="any">
           </div>
         </div>
         <div class="lbl">Эксперты на смене:</div>
@@ -260,7 +260,6 @@ function selectPoint(point) {
     btn.classList.toggle('sel', btn.textContent === point);
   });
   
-  // Показываем план ПД только для Ленты
   if (point === 'Лента') {
     document.getElementById('shiftPdPlanContainer').classList.remove('hidden');
   } else {
@@ -305,7 +304,7 @@ async function startShift() {
   const plan = parseInt(document.getElementById('shiftPlan').value) || 0;
   let pdPlan = 0;
   if (selectedPoint === 'Лента') {
-    pdPlan = parseInt(document.getElementById('shiftPdPlan').value) || 0;
+    pdPlan = parseFloat(document.getElementById('shiftPdPlan').value) || 0;
   }
   
   if (!date || !selectedPoint || currentExperts.length === 0) {
@@ -456,7 +455,7 @@ function updateManagePanel() {
 }
 
 async function updateActivePlan(field, val) {
-  const numVal = parseInt(val) || 0;
+  const numVal = parseFloat(val) || 0;
   setSyncStatus('Синхронизация...', 'loading');
   
   const updates = {};
@@ -506,7 +505,7 @@ async function addCard() {
     iqos_lil: '',
     pd_attraction: '',
     degust_set: '',
-    restart: '', // Оставляем в базе, но не используем
+    restart: '', 
     comment: ''
   };
   
@@ -729,6 +728,7 @@ function renderStats() {
 function buildReportText(shift, cardsArray, expertsArray) {
   const stats = calculateStats(cardsArray, expertsArray);
   const lines = [];
+  const isSingle = expertsArray.length === 1;
   
   lines.push(shift.date);
   lines.push(shift.point_name);
@@ -739,40 +739,77 @@ function buildReportText(shift, cardsArray, expertsArray) {
   lines.push('');
   
   lines.push('Релевантное предложение:');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})`); });
+  if (isSingle) {
+    const s = stats.experts[expertsArray[0]];
+    lines.push(`${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})`);
+  } else {
+    expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})`); });
+  }
   lines.push('');
   
   lines.push('Переход в личный кабинет:');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})`); });
+  if (isSingle) {
+    const s = stats.experts[expertsArray[0]];
+    lines.push(`${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})`);
+  } else {
+    expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})`); });
+  }
   lines.push('');
   
   lines.push('IQOS->LIL:');
   lines.push('Закрытых подсказок:');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})`); });
+  if (isSingle) {
+    const s = stats.experts[expertsArray[0]];
+    lines.push(`${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})`);
+  } else {
+    expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})`); });
+  }
   lines.push('уход из потенциала:');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iOut}`); });
+  if (isSingle) {
+    const s = stats.experts[expertsArray[0]];
+    lines.push(`${s.iOut}`);
+  } else {
+    expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iOut}`); });
+  }
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAS');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`); });
+  if (isSingle) {
+    const s = stats.experts[expertsArray[0]];
+    lines.push(`${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`);
+  } else {
+    expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`); });
+  }
   lines.push('');
   
   lines.push('LAS, с дег сетом:');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})`); });
+  if (isSingle) {
+    const s = stats.experts[expertsArray[0]];
+    lines.push(`${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})`);
+  } else {
+    expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})`); });
+  }
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAU');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`); });
+  if (isSingle) {
+    const s = stats.experts[expertsArray[0]];
+    lines.push(`${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`);
+  } else {
+    expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`); });
+  }
   
-  // Блок ПД на привлечение только для Ленты
   if (shift.point_name === 'Лента') {
     lines.push('');
-    lines.push('ПД на привлечение:');
+    lines.push('ПД на привлечение');
     lines.push(`План: ${shift.pd_plan || 0}`);
-    expertsArray.forEach(e => { 
-      const s = stats.experts[e]; 
-      lines.push(`${e}: Продажа - ${s.pdSale}, Аренда - ${s.pdRent}`); 
+    
+    let totalFact = 0;
+    expertsArray.forEach(e => {
+      const s = stats.experts[e];
+      totalFact += (s.pdSale + s.pdRent);
     });
+    lines.push(`Факт: ${totalFact}`);
   }
   
   return lines.join('\n');
@@ -900,7 +937,6 @@ async function loadAnalytics() {
     const cardExperts = cardsData.map(c => c.expert_name);
     const allExperts = [...new Set([...shiftExperts, ...cardExperts])].filter(Boolean).sort();
     
-    // Для аналитики создаем виртуальную точку, если выбрана Лента, чтобы вывелся блок ПД
     const dummyShift = { date: `${from} - ${to}`, point_name: point, unique_plan: totalPlan, pd_plan: totalPdPlan };
     const reportText = buildReportText(dummyShift, cardsData, allExperts);
     
