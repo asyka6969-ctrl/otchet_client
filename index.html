@@ -23,8 +23,8 @@
   .card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(16,24,40,.08);margin-bottom:12px;}
   .topbar{display:grid;gap:12px}
   .lbl{font-size:12.5px;font-weight:700;color:#5b6577;margin-bottom:6px;user-select:none}
-  input[type=text],input[type=date],textarea{width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:#1a202c;transition:border-color .12s, box-shadow .12s;}
-  input:focus,textarea:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14);}
+  input[type=text],input[type=date],textarea,select{width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:#1a202c;transition:border-color .12s, box-shadow .12s;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.14);}
   textarea{resize:vertical;min-height:56px;line-height:1.35}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
   .stat{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:10px 12px;min-width:0}
@@ -41,8 +41,8 @@
   .opts{display:grid;gap:7px}
   .cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .cols-auto{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
-  .opt{min-height:46px;padding:8px 5px;border-radius:10px;border:1.5px solid #dde2ea;background:#fff;color:#1f2937;font-size:14px;font-weight:700;font-family:inherit;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;word-break:break-word;min-width:0;transition:background .12s,border-color .12s,color .12s;touch-action:manipulation;user-select:none;}
+  .cols-auto{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+  .opt{min-height:42px;padding:6px 4px;border-radius:10px;border:1.5px solid #dde2ea;background:#fff;color:#1f2937;font-size:13px;font-weight:700;font-family:inherit;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;word-break:break-word;min-width:0;transition:background .12s,border-color .12s,color .12s;touch-action:manipulation;user-select:none;}
   .opt:active{transform:scale(.985)}
   .opt.sel{background:#4f46e5;border-color:#4f46e5;color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.25)}
   .nums{display:grid;gap:6px;width:100%;min-width:0}
@@ -53,15 +53,14 @@
   .add-btn{width:100%;padding:15px;border-radius:14px;border:2px dashed #c7cbd8;background:#fff;color:#4f46e5;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:12px;transition:background .12s,border-color .12s;touch-action:manipulation;user-select:none;}
   .add-btn:active{background:#eef0ff;border-color:#4f46e5}
   .empty{text-align:center;color:#94a3b8;font-size:14px;padding:18px 10px;background:#fff;border-radius:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(16,24,40,.08);}
-  pre#report{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;color:#1f2937;white-space:pre-wrap;word-break:break-word;overflow-x:auto;margin:0 0 12px;user-select:text;}
-  pre#analyticsReport{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;color:#1f2937;white-space:pre-wrap;word-break:break-word;overflow-x:auto;margin:0 0 12px;user-select:text;}
+  pre#report, pre#analyticsReport{background:#f8fafc;border:1px solid #eef1f5;border-radius:12px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;color:#1f2937;white-space:pre-wrap;word-break:break-word;overflow-x:auto;margin:0 0 12px;user-select:text;}
   .main-btn{width:100%;padding:15px;border-radius:12px;border:none;background:#4f46e5;color:#fff;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px;transition:background .12s;touch-action:manipulation;user-select:none;}
   .main-btn:active{background:#4338ca}
   .main-btn.ghost{background:#fff;color:#4f46e5;border:1.5px solid #dde2ea;margin-bottom:0}
   .main-btn.ghost:active{background:#f5f6ff}
   .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);background:#111827;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:100;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);}
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  @media (min-width:640px){ body{padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(60px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));} h1{font-size:26px} .opt{font-size:15px} .num{height:52px;font-size:19px} }
+  @media (min-width:640px){ body{padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(60px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));} h1{font-size:26px} .opt{font-size:14px} .num{height:52px;font-size:19px} }
   
   .tabs{display:flex;gap:10px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
   .tab{flex:1;padding:12px;text-align:center;background:#fff;border-radius:12px;font-weight:700;color:#64748b;cursor:pointer;border:1.5px solid transparent;box-shadow:0 1px 3px rgba(16,24,40,.08);white-space:nowrap;min-width:110px}
@@ -76,7 +75,6 @@
   .expert-badge button{background:none;border:none;color:#dc2626;font-weight:900;cursor:pointer;padding:0;font-size:14px}
   .history-item{background:#fff;padding:14px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(16,24,40,.08);display:flex;justify-content:space-between;align-items:center;}
   .history-item:active{background:#f8fafc}
-  .saved-expert-btn{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;margin-right:6px;margin-bottom:6px;}
 </style>
 </head>
 <body>
@@ -108,16 +106,15 @@
 
         <div><div class="lbl">План уникальных клиентов</div><input type="text" id="shiftPlan" placeholder="0" inputmode="numeric"></div>
       </div>
-      <div class="lbl">Эксперты на смене</div>
+      
+      <div class="lbl">Выбранные эксперты</div>
       <div class="expert-list" id="expertList"></div>
       
-      <!-- Кнопки быстрого выбора экспертов -->
-      <div id="savedExpertsList" style="margin-bottom:10px;"></div>
-
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <input type="text" id="newExpertName" placeholder="Имя эксперта" style="flex:1">
-        <button class="main-btn" style="width:auto;margin:0;padding:0 16px" onclick="addExpert()">+</button>
+      <div class="lbl" style="margin-top:10px">Нажмите, чтобы добавить эксперта:</div>
+      <div class="opts cols-auto" id="allExpertsSelector" style="margin-bottom:12px">
+         <!-- Сюда рендерятся кнопки всех экспертов -->
       </div>
+
       <button class="main-btn" id="btnStartShift" onclick="startShift()">Начать смену</button>
     </div>
 
@@ -164,7 +161,7 @@
         </div>
         <div>
           <div class="lbl">Торговая точка</div>
-          <select id="analyticsPoint" style="width:100%;padding:11px 12px;border:1.5px solid #dde2ea;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;">
+          <select id="analyticsPoint">
             <option value="Все">Все точки</option>
             <option value="Мега">Мега</option>
             <option value="Триумф">Триумф</option>
@@ -192,6 +189,14 @@ const SUPABASE_URL = 'https://befjlfuarzredwgurgfc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_RBeSWDsRYIVUxAcxNdYHzA_N5_RQnxY';
 /* ============================================= */
 
+// Фиксированный список экспертов
+const FIXED_EXPERTS = [
+  'Маргарита', 'Диана', 'Анастасия З', 'Мария', 'Елизавета', 
+  'Екатерина З', 'Филипп', 'Данил', 'Юлия', 'Вадим', 
+  'Ангелина', 'Никита', 'Олеся', 'Карина', 'Анастасия П', 
+  'Слава', 'Екатерина В'
+];
+
 let sb = null;
 if (typeof supabase !== 'undefined' && SUPABASE_URL !== 'ВАШ_PROJECT_URL') {
   try {
@@ -205,7 +210,6 @@ const MAX_HINTS = { LAS: 5, LAU: 3 };
 let currentShift = null;
 let currentExperts = [];
 let cards = [];
-let savedExperts = []; 
 let selectedPoint = ''; 
 
 async function init() {
@@ -221,23 +225,12 @@ async function init() {
     return;
   }
   
-  await loadSavedExperts();
+  renderAllExpertsList();
   
   const localShiftId = localStorage.getItem('active_shift_id');
   if (localShiftId) {
     await loadShift(localShiftId);
   }
-}
-
-async function loadSavedExperts() {
-  if (!sb) return;
-  try {
-    const { data } = await sb.from('experts').select('name');
-    if (data) {
-      savedExperts = data.map(d => d.name);
-      renderSavedExperts();
-    }
-  } catch(e) {}
 }
 
 // ================= УПРАВЛЕНИЕ СМЕНОЙ =================
@@ -249,6 +242,35 @@ function selectPoint(point) {
   });
 }
 
+function renderAllExpertsList() {
+  const cont = document.getElementById('allExpertsSelector');
+  cont.innerHTML = FIXED_EXPERTS.map(name => {
+    const isSelected = currentExperts.includes(name);
+    return `<button class="opt ${isSelected ? 'sel' : ''}" onclick="toggleExpert('${name}')">${name}</button>`;
+  }).join('');
+}
+
+function toggleExpert(name) {
+  if (currentExperts.includes(name)) {
+    currentExperts = currentExperts.filter(n => n !== name);
+  } else {
+    currentExperts.push(name);
+  }
+  renderExperts();
+  renderAllExpertsList();
+}
+
+function renderExperts() {
+  const cont = document.getElementById('expertList');
+  if (currentExperts.length === 0) {
+    cont.innerHTML = '<div style="font-size:13px;color:#94a3b8">Пока никто не выбран</div>';
+    return;
+  }
+  cont.innerHTML = currentExperts.map(name => `
+    <div class="expert-badge">${name} <button onclick="toggleExpert('${name}')">✕</button></div>
+  `).join('');
+}
+
 async function startShift() {
   if (!sb) { alert('ОШИБКА: нет подключения к базе'); return; }
   
@@ -256,12 +278,11 @@ async function startShift() {
   const plan = parseInt(document.getElementById('shiftPlan').value) || 0;
   
   if (!date || !selectedPoint || currentExperts.length === 0) {
-    alert('Заполните дату, выберите точку и добавьте экспертов');
+    alert('Заполните дату, выберите точку и добавьте хотя бы одного эксперта');
     return;
   }
 
   try {
-    // Ищем, есть ли уже активная смена на эту дату и точку
     const { data: existingShifts, error: findError } = await sb.from('shifts')
       .select('*')
       .eq('date', date)
@@ -271,14 +292,11 @@ async function startShift() {
     if (findError) { alert('Ошибка поиска смены: ' + findError.message); return; }
 
     if (existingShifts && existingShifts.length > 0) {
-      // Смена уже создана коллегой — присоединяемся!
       currentShift = existingShifts[0];
       
-      // Загружаем уже добавленных экспертов
       const { data: expData } = await sb.from('shift_experts').select('expert_name').eq('shift_id', currentShift.id);
       const existingExperts = expData.map(e => e.expert_name);
       
-      // Добавляем новых экспертов, которых еще нет в этой смене
       const newExpertsToInsert = currentExperts
         .filter(name => !existingExperts.includes(name))
         .map(name => ({ shift_id: currentShift.id, expert_name: name }));
@@ -291,7 +309,6 @@ async function startShift() {
       alert('Вы успешно присоединились к уже открытой смене коллег!');
       
     } else {
-      // Создаем новую смену
       const { data, error } = await sb.from('shifts').insert([{
         date, point_name: selectedPoint, unique_plan: plan
       }]).select().single();
@@ -302,11 +319,6 @@ async function startShift() {
       const expertInserts = currentExperts.map(name => ({ shift_id: currentShift.id, expert_name: name }));
       await sb.from('shift_experts').insert(expertInserts);
     }
-
-    // Сохраняем экспертов в глобальный справочник
-    const uniqueExperts = [...new Set(currentExperts)];
-    const expertUpserts = uniqueExperts.map(name => ({ name }));
-    await sb.from('experts').upsert(expertUpserts, { onConflict: 'name', ignoreDuplicates: true });
 
     localStorage.setItem('active_shift_id', currentShift.id);
     document.getElementById('shift-setup').classList.add('hidden');
@@ -365,48 +377,6 @@ function setupRealtime() {
       renderAll();
     })
     .subscribe();
-}
-
-// ================= РАБОТА С ЭКСПЕРТАМИ =================
-function renderSavedExperts() {
-  const cont = document.getElementById('savedExpertsList');
-  const filtered = savedExperts.filter(e => !currentExperts.includes(e));
-  if (filtered.length === 0) { cont.innerHTML = ''; return; }
-  
-  cont.innerHTML = '<div class="lbl" style="font-size:11px;margin-bottom:4px">Ранее работали:</div>' + 
-    filtered.map(name => `<button class="saved-expert-btn" onclick="quickAddExpert('${name}')">+ ${name}</button>`).join('');
-}
-
-function quickAddExpert(name) {
-  if (!currentExperts.includes(name)) {
-    currentExperts.push(name);
-    renderExperts();
-    renderSavedExperts();
-  }
-}
-
-function addExpert() {
-  const input = document.getElementById('newExpertName');
-  const name = input.value.trim();
-  if (name && !currentExperts.includes(name)) {
-    currentExperts.push(name);
-    input.value = '';
-    renderExperts();
-    renderSavedExperts();
-  }
-}
-
-function removeExpert(name) {
-  currentExperts = currentExperts.filter(n => n !== name);
-  renderExperts();
-  renderSavedExperts();
-}
-
-function renderExperts() {
-  const cont = document.getElementById('expertList');
-  cont.innerHTML = currentExperts.map(name => `
-    <div class="expert-badge">${name} <button onclick="removeExpert('${name}')">✕</button></div>
-  `).join('');
 }
 
 // ================= РАБОТА С КАРТОЧКАМИ =================
@@ -743,7 +713,7 @@ async function deleteShift(id) {
   if (error) {
     alert('Ошибка удаления: ' + error.message);
   } else {
-    loadHistory(); // обновляем список
+    loadHistory();
   }
 }
 
@@ -775,6 +745,9 @@ async function loadAnalytics() {
 
     const shiftIds = shiftsData.map(s => s.id);
     
+    // Суммируем план по уникальным клиентам за все смены периода
+    const totalPlan = shiftsData.reduce((acc, shift) => acc + (shift.unique_plan || 0), 0);
+
     // Получаем карточки
     const { data: cardsData, error: cardsErr } = await sb.from('cards').select('*').in('shift_id', shiftIds);
     if (cardsErr) throw cardsErr;
@@ -786,7 +759,7 @@ async function loadAnalytics() {
     const allExperts = [...new Set(expertsData.map(e => e.expert_name))];
     
     // Собираем общий виртуальный отчет
-    const dummyShift = { date: `${from} - ${to}`, point_name: point, unique_plan: '' };
+    const dummyShift = { date: `${from} - ${to}`, point_name: point, unique_plan: totalPlan };
     const reportText = buildReportText(dummyShift, cardsData, allExperts);
     
     const stats = calculateStats(cardsData, allExperts);
