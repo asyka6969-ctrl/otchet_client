@@ -106,6 +106,11 @@
         </div>
 
         <div><div class="lbl">План уникальных клиентов</div><input type="number" id="shiftPlan" placeholder="0"></div>
+        
+        <div id="shiftPdPlanContainer" class="hidden">
+          <div class="lbl">План ПД на привлечение (Лента)</div>
+          <input type="number" id="shiftPdPlan" placeholder="0">
+        </div>
       </div>
       
       <div class="lbl">Выбранные эксперты</div>
@@ -124,9 +129,15 @@
       </div>
 
       <div class="manage-panel">
-        <div class="field" style="margin-bottom:10px">
-          <div class="lbl">План уникальных клиентов (можно менять на ходу)</div>
-          <input type="number" id="activeShiftPlan" onchange="updateActivePlan(this.value)" style="max-width:150px">
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+          <div style="flex:1;">
+            <div class="lbl">План уникальных</div>
+            <input type="number" id="activeShiftPlan" onchange="updateActivePlan('unique_plan', this.value)">
+          </div>
+          <div id="activePdPlanContainer" style="flex:1; display:none;">
+            <div class="lbl">План ПД</div>
+            <input type="number" id="activePdPlan" onchange="updateActivePlan('pd_plan', this.value)">
+          </div>
         </div>
         <div class="lbl">Эксперты на смене:</div>
         <div class="expert-list" id="activeExpertList" style="margin-bottom:6px"></div>
@@ -248,6 +259,14 @@ function selectPoint(point) {
   buttons.forEach(btn => {
     btn.classList.toggle('sel', btn.textContent === point);
   });
+  
+  // Показываем план ПД только для Ленты
+  if (point === 'Лента') {
+    document.getElementById('shiftPdPlanContainer').classList.remove('hidden');
+  } else {
+    document.getElementById('shiftPdPlanContainer').classList.add('hidden');
+    document.getElementById('shiftPdPlan').value = '';
+  }
 }
 
 function renderAllExpertsList() {
@@ -284,6 +303,10 @@ async function startShift() {
   
   const date = document.getElementById('shiftDate').value;
   const plan = parseInt(document.getElementById('shiftPlan').value) || 0;
+  let pdPlan = 0;
+  if (selectedPoint === 'Лента') {
+    pdPlan = parseInt(document.getElementById('shiftPdPlan').value) || 0;
+  }
   
   if (!date || !selectedPoint || currentExperts.length === 0) {
     alert('Заполните дату, выберите точку и добавьте хотя бы одного эксперта');
@@ -318,7 +341,7 @@ async function startShift() {
       
     } else {
       const { data, error } = await sb.from('shifts').insert([{
-        date, point_name: selectedPoint, unique_plan: plan
+        date, point_name: selectedPoint, unique_plan: plan, pd_plan: pdPlan
       }]).select().single();
 
       if (error) { alert('ОШИБКА БАЗЫ ДАННЫХ ПРИ СОЗДАНИИ СМЕНЫ:\n' + error.message); return; }
@@ -391,8 +414,11 @@ function setupRealtime() {
 
   sb.channel('shift-channel')
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'shifts', filter: `id=eq.${currentShift.id}` }, payload => {
-      currentShift.unique_plan = payload.new.unique_plan;
+      currentShift = { ...currentShift, ...payload.new };
       document.getElementById('activeShiftPlan').value = currentShift.unique_plan;
+      if(currentShift.point_name === 'Лента') {
+        document.getElementById('activePdPlan').value = currentShift.pd_plan || 0;
+      }
       renderReport();
     })
     .subscribe();
@@ -412,6 +438,13 @@ function setupRealtime() {
 function updateManagePanel() {
   document.getElementById('activeShiftPlan').value = currentShift.unique_plan || 0;
   
+  if (currentShift.point_name === 'Лента') {
+    document.getElementById('activePdPlanContainer').style.display = 'block';
+    document.getElementById('activePdPlan').value = currentShift.pd_plan || 0;
+  } else {
+    document.getElementById('activePdPlanContainer').style.display = 'none';
+  }
+  
   const list = document.getElementById('activeExpertList');
   list.innerHTML = currentExperts.map(name => `
     <div class="expert-badge">${name} <button onclick="removeActiveExpert('${name}')">✕</button></div>
@@ -422,15 +455,19 @@ function updateManagePanel() {
   addCont.innerHTML = available.map(name => `<button class="opt" onclick="addActiveExpert('${name}')">+ ${name}</button>`).join('');
 }
 
-async function updateActivePlan(val) {
-  const plan = parseInt(val) || 0;
+async function updateActivePlan(field, val) {
+  const numVal = parseInt(val) || 0;
   setSyncStatus('Синхронизация...', 'loading');
-  const { error } = await sb.from('shifts').update({ unique_plan: plan }).eq('id', currentShift.id);
+  
+  const updates = {};
+  updates[field] = numVal;
+  
+  const { error } = await sb.from('shifts').update(updates).eq('id', currentShift.id);
   if (error) {
     alert('Ошибка обновления плана: ' + error.message);
     setSyncStatus('Ошибка сохранения', 'err');
   } else {
-    currentShift.unique_plan = plan;
+    currentShift[field] = numVal;
     setSyncStatus('Синхронизировано', 'ok');
     renderReport();
   }
@@ -469,7 +506,7 @@ async function addCard() {
     iqos_lil: '',
     pd_attraction: '',
     degust_set: '',
-    restart: '',
+    restart: '', // Оставляем в базе, но не используем
     comment: ''
   };
   
@@ -483,7 +520,6 @@ async function addCard() {
   
   setSyncStatus('Синхронизировано', 'ok');
   
-  // Мгновенное добавление в интерфейс
   if (!cards.find(c => c.id === data.id)) {
     cards.push(data);
     renderAll();
@@ -502,7 +538,7 @@ async function updateCard(id, field, val) {
 
   if (field === 'type') {
     if (card.type === val) return;
-    if (val !== 'LAU') { card.iqos_lil = ''; card.restart = ''; }
+    if (val !== 'LAU') { card.iqos_lil = ''; }
     if (val !== 'LAS') { card.pd_attraction = ''; card.degust_set = ''; }
     const max = MAX_HINTS[val];
     if (max && card.hints_count !== null && card.hints_count > max) {
@@ -522,7 +558,6 @@ async function updateCard(id, field, val) {
   const updates = { [field]: val };
   if (field === 'type') {
     updates.iqos_lil = card.iqos_lil;
-    updates.restart = card.restart;
     updates.pd_attraction = card.pd_attraction;
     updates.degust_set = card.degust_set;
     updates.hints_count = card.hints_count;
@@ -555,7 +590,6 @@ async function deleteCard(id) {
     setSyncStatus('Ошибка удаления', 'err');
   } else {
     setSyncStatus('Синхронизировано', 'ok');
-    // Мгновенно удаляем из локального массива и обновляем экран
     cards = cards.filter(c => c.id !== id);
     renderAll();
   }
@@ -619,7 +653,6 @@ function renderCards() {
 
     if (c.type === 'LAU') {
       h += `<div class="field"><div class="lbl">IQOS → LIL</div><div class="opts cols-auto">${optBtn('iqos_lil','Да','Да',c.iqos_lil)}${optBtn('iqos_lil','Нет','Нет',c.iqos_lil)}${optBtn('iqos_lil','Не было','Не было',c.iqos_lil)}${optBtn('iqos_lil','Уход из потенциала','Уход из потенциала',c.iqos_lil)}</div></div>`;
-      h += `<div class="field"><div class="lbl">RESTART</div><div class="opts cols2">${optBtn('restart','Да','Да',c.restart)}${optBtn('restart','Нет','Нет',c.restart)}</div></div>`;
     }
 
     if (c.type === 'LAS') {
@@ -641,14 +674,14 @@ function calculateStats(cardsArray, expertsArray) {
     stats.experts[name] = {
       visits: 0, uY:0, uN:0, rY:0, rN:0, cY:0, cN:0,
       iY:0, iN:0, iOut:0, lasH:0, lasC:0, lauH:0, lauC:0,
-      dY:0, dN:0, rYr:0, rNr:0, rent:0
+      dY:0, dN:0, pdSale:0, pdRent:0
     };
   });
 
   cardsArray.forEach(c => {
     const exp = c.expert_name;
     if (!stats.experts[exp]) {
-      stats.experts[exp] = { visits: 0, uY:0, uN:0, rY:0, rN:0, cY:0, cN:0, iY:0, iN:0, iOut:0, lasH:0, lasC:0, lauH:0, lauC:0, dY:0, dN:0, rYr:0, rNr:0, rent:0 };
+      stats.experts[exp] = { visits: 0, uY:0, uN:0, rY:0, rN:0, cY:0, cN:0, iY:0, iN:0, iOut:0, lasH:0, lasC:0, lauH:0, lauC:0, dY:0, dN:0, pdSale:0, pdRent:0 };
     }
     const s = stats.experts[exp];
     s.visits++;
@@ -664,15 +697,15 @@ function calculateStats(cardsArray, expertsArray) {
       if (c.iqos_lil === 'Да') s.iY++;
       else if (c.iqos_lil === 'Нет') s.iN++;
       else if (c.iqos_lil === 'Уход из потенциала') s.iOut++; 
-      
-      if (c.restart === 'Да') s.rYr++;
-      else if (c.restart === 'Нет') s.rNr++;
 
       if (c.hints_count !== null) { s.lauH += c.hints_count; s.lauC += (c.closed_hints || 0); }
     }
 
     if (c.type === 'LAS') {
       if (c.hints_count !== null) { s.lasH += c.hints_count; s.lasC += (c.closed_hints || 0); }
+      if (c.pd_attraction === 'Продажа') s.pdSale++;
+      if (c.pd_attraction === 'Аренда') s.pdRent++;
+      
       if (c.pd_attraction === 'Продажа' || c.pd_attraction === 'Аренда') {
         if (c.degust_set === 'Да') s.dY++;
         else if (c.degust_set === 'Нет') s.dN++;
@@ -719,15 +752,6 @@ function buildReportText(shift, cardsArray, expertsArray) {
   lines.push('уход из потенциала:');
   expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iOut}`); });
   lines.push('');
-
-  lines.push('RESTART:');
-  lines.push('Закрытых подсказок:');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rYr} / ${s.rYr+s.rNr} (${pct(s.rYr, s.rYr+s.rNr)})`); });
-  lines.push('');
-  
-  lines.push('Выдано аренд (уход из потенциала):');
-  expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rent} шт`); });
-  lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAS');
   expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`); });
@@ -739,6 +763,17 @@ function buildReportText(shift, cardsArray, expertsArray) {
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAU');
   expertsArray.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`); });
+  
+  // Блок ПД на привлечение только для Ленты
+  if (shift.point_name === 'Лента') {
+    lines.push('');
+    lines.push('ПД на привлечение:');
+    lines.push(`План: ${shift.pd_plan || 0}`);
+    expertsArray.forEach(e => { 
+      const s = stats.experts[e]; 
+      lines.push(`${e}: Продажа - ${s.pdSale}, Аренда - ${s.pdRent}`); 
+    });
+  }
   
   return lines.join('\n');
 }
@@ -853,6 +888,7 @@ async function loadAnalytics() {
 
     const shiftIds = shiftsData.map(s => s.id);
     const totalPlan = shiftsData.reduce((acc, shift) => acc + (shift.unique_plan || 0), 0);
+    const totalPdPlan = shiftsData.reduce((acc, shift) => acc + (shift.pd_plan || 0), 0);
 
     const { data: cardsData, error: cardsErr } = await sb.from('cards').select('*').in('shift_id', shiftIds);
     if (cardsErr) throw cardsErr;
@@ -864,7 +900,8 @@ async function loadAnalytics() {
     const cardExperts = cardsData.map(c => c.expert_name);
     const allExperts = [...new Set([...shiftExperts, ...cardExperts])].filter(Boolean).sort();
     
-    const dummyShift = { date: `${from} - ${to}`, point_name: point, unique_plan: totalPlan };
+    // Для аналитики создаем виртуальную точку, если выбрана Лента, чтобы вывелся блок ПД
+    const dummyShift = { date: `${from} - ${to}`, point_name: point, unique_plan: totalPlan, pd_plan: totalPdPlan };
     const reportText = buildReportText(dummyShift, cardsData, allExperts);
     
     const stats = calculateStats(cardsData, allExperts);
@@ -910,8 +947,8 @@ function copyReport() {
 }
 
 function exportCSV() {
-  const headers = ['Номер','Эксперт','Тип','Уник','Релев','Подсказки','Закрыто','Wallet','ЛК','IQOS','ПД','Дегуст','RESTART','Коммент'];
-  const rows = cards.map((c, i) => [i+1, c.expert_name, c.type, c.unique_client, c.relevant_offer, c.hints_count, c.closed_hints, c.wallet, c.cabinet, c.iqos_lil, c.pd_attraction, c.degust_set, c.restart, c.comment]);
+  const headers = ['Номер','Эксперт','Тип','Уник','Релев','Подсказки','Закрыто','Wallet','ЛК','IQOS','ПД','Дегуст','Коммент'];
+  const rows = cards.map((c, i) => [i+1, c.expert_name, c.type, c.unique_client, c.relevant_offer, c.hints_count, c.closed_hints, c.wallet, c.cabinet, c.iqos_lil, c.pd_attraction, c.degust_set, c.comment]);
   const csv = [headers, ...rows].map(r => r.map(v => `"${v || ''}"`).join(';')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'shift.csv'; a.click();
