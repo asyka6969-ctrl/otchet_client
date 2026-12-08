@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#4f46e5">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Чек-лист клиентов (Облако)</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -213,7 +214,7 @@ async function startShift() {
   const date = document.getElementById('shiftDate').value;
   const plan = parseInt(document.getElementById('shiftPlan').value) || 0;
   
-  if (!date  !selectedPoint  currentExperts.length === 0) {
+  if (!date || !selectedPoint || currentExperts.length === 0) {
     toast('Заполните дату, выберите точку и добавьте экспертов');
     return;
   }
@@ -270,7 +271,7 @@ async function loadCards() {
 function setupRealtime() {
   if (!sb) return;
   sb.channel('custom-all-channel')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: shift_id=eq.${currentShift.id} }, payload => {
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: `shift_id=eq.${currentShift.id}` }, payload => {
       if (payload.eventType === 'INSERT') {
         if (!cards.find(c => c.id === payload.new.id)) cards.push(payload.new);
       } else if (payload.eventType === 'UPDATE') {
@@ -302,9 +303,9 @@ function removeExpert(name) {
 
 function renderExperts() {
   const cont = document.getElementById('expertList');
-  cont.innerHTML = currentExperts.map(name => 
+  cont.innerHTML = currentExperts.map(name => `
     <div class="expert-badge">${name} <button onclick="removeExpert('${name}')">✕</button></div>
-  ).join('');
+  `).join('');
 }
 
 // ================= РАБОТА С КАРТОЧКАМИ =================
@@ -333,7 +334,7 @@ async function addCard() {
   if (error) { toast('Ошибка сохранения'); return; }
   
   setTimeout(() => {
-    const el = document.querySelector(.client-card[data-id="${data.id}"]);
+    const el = document.querySelector(`.client-card[data-id="${data.id}"]`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 100);
 }
@@ -410,7 +411,7 @@ function renderCards() {
     const max = MAX_HINTS[c.type] || 0;
     const hasType = !!MAX_HINTS[c.type];
     
-    let h = <div class="card client-card" data-id="${c.id}">
+    let h = `<div class="card client-card" data-id="${c.id}">
       <div class="card-head">
         <span class="card-title">Клиент ${i + 1}</span>
         <button class="del-btn" onclick="deleteCard('${c.id}')">✕</button>
@@ -419,44 +420,44 @@ function renderCards() {
       <div class="field">
         <div class="lbl">Эксперт</div>
         <div class="opts cols-auto">
-          ${currentExperts.map(exp => 
+          ${currentExperts.map(exp => `
             <button class="opt ${c.expert_name === exp ? 'sel' : ''}" onclick="updateCard('${c.id}', 'expert_name', '${exp}')">${exp}</button>
-          ).join('')}
+          `).join('')}
         </div>
-      </div>;
+      </div>`;
 
-    const optBtn = (f, v, l, cur) => <button class="opt ${cur === v ? 'sel' : ''}" onclick="updateCard('${c.id}', '${f}', '${v}')">${l}</button>;
+    const optBtn = (f, v, l, cur) => `<button class="opt ${cur === v ? 'sel' : ''}" onclick="updateCard('${c.id}', '${f}', '${v}')">${l}</button>`;
     
-    h += <div class="field"><div class="lbl">Тип клиента</div><div class="opts cols2">${optBtn('type','LAS','LAS',c.type)}${optBtn('type','LAU','LAU',c.type)}</div></div>;
-    h += <div class="field"><div class="lbl">Уникальный клиент</div><div class="opts cols3">${optBtn('unique_client','Да','Да',c.unique_client)}${optBtn('unique_client','Нет','Нет',c.unique_client)}${optBtn('unique_client','Не знаю','Не знаю',c.unique_client)}</div></div>;
-    h += <div class="field"><div class="lbl">Релевантное предложение</div><div class="opts cols2">${optBtn('relevant_offer','Да','Да',c.relevant_offer)}${optBtn('relevant_offer','Нет','Нет',c.relevant_offer)}</div></div>;
+    h += `<div class="field"><div class="lbl">Тип клиента</div><div class="opts cols2">${optBtn('type','LAS','LAS',c.type)}${optBtn('type','LAU','LAU',c.type)}</div></div>`;
+    h += `<div class="field"><div class="lbl">Уникальный клиент</div><div class="opts cols3">${optBtn('unique_client','Да','Да',c.unique_client)}${optBtn('unique_client','Нет','Нет',c.unique_client)}${optBtn('unique_client','Не знаю','Не знаю',c.unique_client)}</div></div>`;
+    h += `<div class="field"><div class="lbl">Релевантное предложение</div><div class="opts cols2">${optBtn('relevant_offer','Да','Да',c.relevant_offer)}${optBtn('relevant_offer','Нет','Нет',c.relevant_offer)}</div></div>`;
 
     if (hasType) {
-      h += <div class="field"><div class="lbl">Количество подсказок</div><div class="nums" style="grid-template-columns:repeat(${max+1},1fr)">;
-      for(let n=0; n<=max; n++) h += <button class="num ${c.hints_count === n ? 'sel' : ''}" onclick="updateCard('${c.id}', 'hints_count', ${n})">${n}</button>;
-      h += </div></div>;
+      h += `<div class="field"><div class="lbl">Количество подсказок</div><div class="nums" style="grid-template-columns:repeat(${max+1},1fr)">`;
+      for(let n=0; n<=max; n++) h += `<button class="num ${c.hints_count === n ? 'sel' : ''}" onclick="updateCard('${c.id}', 'hints_count', ${n})">${n}</button>`;
+      h += `</div></div>`;
       
-      h += <div class="field"><div class="lbl">Закрытых подсказок</div><div class="nums" style="grid-template-columns:repeat(${max+1},1fr)">;
-      for(let n=0; n<=max; n++) h += <button class="num ${c.closed_hints === n ? 'sel' : ''}" ${c.hints_count === null || n > c.hints_count ? 'disabled' : ''} onclick="updateCard('${c.id}', 'closed_hints', ${n})">${n}</button>;
-      h += </div></div>;
+      h += `<div class="field"><div class="lbl">Закрытых подсказок</div><div class="nums" style="grid-template-columns:repeat(${max+1},1fr)">`;
+      for(let n=0; n<=max; n++) h += `<button class="num ${c.closed_hints === n ? 'sel' : ''}" ${c.hints_count === null || n > c.hints_count ? 'disabled' : ''} onclick="updateCard('${c.id}', 'closed_hints', ${n})">${n}</button>`;
+      h += `</div></div>`;
     }
 
-    h += <div class="field"><div class="lbl">Wallet</div><div class="opts cols3">${optBtn('wallet','Да','Да',c.wallet)}${optBtn('wallet','Нет','Нет',c.wallet)}${optBtn('wallet','Был','Был',c.wallet)}</div></div>;
-    h += <div class="field"><div class="lbl">Переход в ЛК</div><div class="opts cols3">${optBtn('cabinet','Да','Да',c.cabinet)}${optBtn('cabinet','Нет','Нет',c.cabinet)}${optBtn('cabinet','Не нужен','Не нужен',c.cabinet)}</div></div>;
+    h += `<div class="field"><div class="lbl">Wallet</div><div class="opts cols3">${optBtn('wallet','Да','Да',c.wallet)}${optBtn('wallet','Нет','Нет',c.wallet)}${optBtn('wallet','Был','Был',c.wallet)}</div></div>`;
+    h += `<div class="field"><div class="lbl">Переход в ЛК</div><div class="opts cols3">${optBtn('cabinet','Да','Да',c.cabinet)}${optBtn('cabinet','Нет','Нет',c.cabinet)}${optBtn('cabinet','Не нужен','Не нужен',c.cabinet)}</div></div>`;
 
     if (c.type === 'LAU') {
-      h += <div class="field"><div class="lbl">IQOS → LIL</div><div class="opts cols-auto">${optBtn('iqos_lil','Да','Да',c.iqos_lil)}${optBtn('iqos_lil','Нет','Нет',c.iqos_lil)}${optBtn('iqos_lil','Не было','Не было',c.iqos_lil)}${optBtn('iqos_lil','Уход из потенциала','Уход из потенциала',c.iqos_lil)}</div></div>;
-      h += <div class="field"><div class="lbl">RESTART</div><div class="opts cols2">${optBtn('restart','Да','Да',c.restart)}${optBtn('restart','Нет','Нет',c.restart)}</div></div>;
+      h += `<div class="field"><div class="lbl">IQOS → LIL</div><div class="opts cols-auto">${optBtn('iqos_lil','Да','Да',c.iqos_lil)}${optBtn('iqos_lil','Нет','Нет',c.iqos_lil)}${optBtn('iqos_lil','Не было','Не было',c.iqos_lil)}${optBtn('iqos_lil','Уход из потенциала','Уход из потенциала',c.iqos_lil)}</div></div>`;
+      h += `<div class="field"><div class="lbl">RESTART</div><div class="opts cols2">${optBtn('restart','Да','Да',c.restart)}${optBtn('restart','Нет','Нет',c.restart)}</div></div>`;
     }
 
     if (c.type === 'LAS') {
-      h += <div class="field"><div class="lbl">ПД на привлечение</div><div class="opts cols3">${optBtn('pd_attraction','Продажа','Продажа',c.pd_attraction)}${optBtn('pd_attraction','Аренда','Аренда',c.pd_attraction)}${optBtn('pd_attraction','Не было','Не было',c.pd_attraction)}</div></div>;
+      h += `<div class="field"><div class="lbl">ПД на привлечение</div><div class="opts cols3">${optBtn('pd_attraction','Продажа','Продажа',c.pd_attraction)}${optBtn('pd_attraction','Аренда','Аренда',c.pd_attraction)}${optBtn('pd_attraction','Не было','Не было',c.pd_attraction)}</div></div>`;
       if (c.pd_attraction === 'Продажа' || c.pd_attraction === 'Аренда') {
-        h += <div class="field"><div class="lbl">Дегустационный сет</div><div class="opts cols2">${optBtn('degust_set','Да','Да',c.degust_set)}${optBtn('degust_set','Нет','Нет',c.degust_set)}</div></div>;
+        h += `<div class="field"><div class="lbl">Дегустационный сет</div><div class="opts cols2">${optBtn('degust_set','Да','Да',c.degust_set)}${optBtn('degust_set','Нет','Нет',c.degust_set)}</div></div>`;
       }
     }
 
-    h += <div class="field"><div class="lbl">Комментарий</div><textarea onchange="updateCard('${c.id}', 'comment', this.value)">${c.comment || ''}</textarea></div></div>;
+    h += `<div class="field"><div class="lbl">Комментарий</div><textarea onchange="updateCard('${c.id}', 'comment', this.value)">${c.comment || ''}</textarea></div></div>`;
     return h;
   }).join('');
 }
@@ -509,12 +510,13 @@ function calculateStats() {
 }
 
 function pct(part, total) { return total === 0 ? '0%' : Math.round(part / total * 100) + '%'; }
-  function renderStats() {
+
+function renderStats() {
   const s = calculateStats().global;
-  document.getElementById('globalStats').innerHTML = 
+  document.getElementById('globalStats').innerHTML = `
     <div class="stat"><div class="stat-k">Визиты</div><div class="stat-v">${s.visits}</div></div>
     <div class="stat"><div class="stat-k">Wallet</div><div class="stat-v">${s.wY}/${s.wY+s.wN} <span class="stat-p">(${pct(s.wY, s.wY+s.wN)})</span></div></div>
-  ;
+  `;
 }
 
 function renderReport() {
@@ -526,45 +528,45 @@ function renderReport() {
   lines.push(currentShift.date);
   lines.push(currentShift.point_name);
   lines.push('');
-  lines.push(Уник. клиенты план: ${currentShift.unique_plan});
-  lines.push(Визиты: ${stats.global.visits});
-  lines.push(Wallet: ${stats.global.wY} / ${stats.global.wY + stats.global.wN} (${pct(stats.global.wY, stats.global.wY + stats.global.wN)}));
+  lines.push(`Уник. клиенты план: ${currentShift.unique_plan}`);
+  lines.push(`Визиты: ${stats.global.visits}`);
+  lines.push(`Wallet: ${stats.global.wY} / ${stats.global.wY + stats.global.wN} (${pct(stats.global.wY, stats.global.wY + stats.global.wN)})`);
   lines.push('');
   
   lines.push('Релевантное предложение:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rY} / ${s.rY+s.rN} (${pct(s.rY, s.rY+s.rN)})`); });
   lines.push('');
   
   lines.push('Переход в личный кабинет:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.cY} / ${s.cY+s.cN} (${pct(s.cY, s.cY+s.cN)})`); });
   lines.push('');
   
   lines.push('IQOS->LIL:');
   lines.push('Закрытых подсказок:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iY} / ${s.iY+s.iN} (${pct(s.iY, s.iY+s.iN)})`); });
   lines.push('уход из потенциала:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.iOut}); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.iOut}`); });
   lines.push('');
 
   lines.push('RESTART:');
   lines.push('Закрытых подсказок:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.rYr} / ${s.rYr+s.rNr} (${pct(s.rYr, s.rYr+s.rNr)})); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rYr} / ${s.rYr+s.rNr} (${pct(s.rYr, s.rYr+s.rNr)})`); });
   lines.push('');
   
   lines.push('Выдано аренд (уход из потенциала):');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.rent} шт); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.rent} шт`); });
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAS');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lasC} / ${s.lasH} (${pct(s.lasC, s.lasH)})`); });
   lines.push('');
   
   lines.push('LAS, с дег сетом:');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.dY} / ${s.dY+s.dN} (${pct(s.dY, s.dY+s.dN)})`); });
   lines.push('');
   
   lines.push('% ЗАКРЫТЫХ ПОДСКАЗОК LAU');
-  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})); });
+  currentExperts.forEach(e => { const s = stats.experts[e]; lines.push(`${e}: ${s.lauC} / ${s.lauH} (${pct(s.lauC, s.lauH)})`); });
   
   document.getElementById('report').textContent = lines.join('\n');
 }
@@ -602,12 +604,12 @@ async function loadHistory() {
   
   const { data, error } = await sb.from('shifts').select('*').eq('status', 'completed').order('date', { ascending: false });
   
-  if (error  !data  data.length === 0) {
+  if (error || !data || data.length === 0) {
     cont.innerHTML = '<div class="empty">Архив пуст</div>';
     return;
   }
   
-  cont.innerHTML = data.map(s => 
+  cont.innerHTML = data.map(s => `
     <div class="history-item" onclick="viewHistoryShift('${s.id}')">
       <div>
         <div style="font-weight:800">${s.date} — ${s.point_name}</div>
@@ -615,7 +617,7 @@ async function loadHistory() {
       </div>
       <div>➔</div>
     </div>
-  ).join('');
+  `).join('');
 }
 
 async function viewHistoryShift(id) {
@@ -650,7 +652,7 @@ function copyReport() {
 function exportCSV() {
   const headers = ['Номер','Эксперт','Тип','Уник','Релев','Подсказки','Закрыто','Wallet','ЛК','IQOS','ПД','Дегуст','RESTART','Коммент'];
   const rows = cards.map((c, i) => [i+1, c.expert_name, c.type, c.unique_client, c.relevant_offer, c.hints_count, c.closed_hints, c.wallet, c.cabinet, c.iqos_lil, c.pd_attraction, c.degust_set, c.restart, c.comment]);
-  const csv = [headers, ...rows].map(r => r.map(v => "${v || ''}").join(';')).join('\n');
+  const csv = [headers, ...rows].map(r => r.map(v => `"${v || ''}"`).join(';')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'shift.csv'; a.click();
 }
